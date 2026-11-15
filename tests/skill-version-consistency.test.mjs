@@ -6,6 +6,7 @@ import test from "node:test";
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const EXPECTED = {
+  "ffmpeg-video": "1.0.2",
   "company-valuation": "3.0.5",
   deliver_files: "2.1.3",
   "doc-convert": "2.1.2",
@@ -35,7 +36,11 @@ function validateSkillDirectory(directory) {
 
   const skillPath = join(directory, "SKILL.md");
   const skillText = readFileSync(skillPath, "utf8");
-  assert.match(skillText, new RegExp(`^version: ${expected.replaceAll(".", "\\.")}$`, "m"), skillPath);
+  const frontmatter = skillText.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1];
+  assert.ok(frontmatter, `${skillPath}: missing frontmatter`);
+  const rootVersion = frontmatter.match(/^version: (.+)$/m)?.[1];
+  // HogAgent and Gateway installation guards only read the root version field.
+  assert.equal(rootVersion?.trim(), expected, `${skillPath}: root version`);
 
   if (packageJson.name === "gen-ppt") {
     assert.ok(skillText.includes("GenPPT `v" + expected + "`"), `${skillPath}: artifact version`);

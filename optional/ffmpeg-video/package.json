@@ -1,0 +1,7 @@
+{
+  "name": "ffmpeg-video",
+  "version": "1.0.2",
+  "private": true,
+  "license": "GPL-3.0",
+  "description": "Local FFmpeg short-video production with copywriting, storyboards, subtitles, audio and dependency checks"
+}

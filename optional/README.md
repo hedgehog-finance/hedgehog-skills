@@ -1,11 +1,12 @@
 # Optional Skills
 
-Optional extension skills that are not part of the core platform bundles. Contains 3 skill modules.
+Optional extension skills that are not part of the core platform bundles. Contains 4 skill modules.
 
 ## Skill List
 
 | Skill | Version | Description |
 |------|------|------|
+| `ffmpeg-video` | 1.0.2 | Local short-video production with copywriting, storyboards, subtitles, audio and FFmpeg installation checks |
 | `gen-rich-ppt` | 1.1.2 | Rich image-based PPT/PPTX generation with built-in or OpenAI-compatible image models |
 | `hog-finnhub` | 1.1.2 | Global stock data via Finnhub API (excludes China A-shares) |
 | `hog-openbb` | 1.1.3 | Global financial data via OpenBB Platform (excludes China A-shares) |

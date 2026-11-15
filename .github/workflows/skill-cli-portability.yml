@@ -16,6 +16,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg for Linux integration tests
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Check FFmpeg diagnostics and available media recipes
+        env:
+          FFMPEG_VIDEO_REQUIRE_INTEGRATION: ${{ runner.os == 'Linux' && '1' || '0' }}
+        run: python -m unittest discover -s tests -p test_ffmpeg_video.py
       - name: Run Skill CLI tests
         run: >-
           node --test

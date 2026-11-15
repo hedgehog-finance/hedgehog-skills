@@ -1,4 +1,5 @@
 {
+  "ffmpeg-video": "1.0.2",
   "gen-rich-ppt": "1.1.2",
   "hog-finnhub": "1.1.2",
   "hog-openbb": "1.1.3"

@@ -9,7 +9,7 @@ hedgehog-skills/
 ├── hogagent/     # Skills adapted for the HogAgent platform
 ├── openclaw/     # Skills adapted for the OpenClaw platform (includes extra utility tools)
 ├── hermes/       # Skills adapted for Hermes Agent (Python host + declared Node.js runtime)
-├── optional/     # Optional extensions (rich PPT and global market data)
+├── optional/     # Optional extensions (short video, rich PPT and global market data)
 ├── tests/        # Cross-platform contracts and synchronization checks
 ├── LICENSE       # GPL-3.0
 └── README.md
@@ -22,7 +22,7 @@ hedgehog-skills/
 | **HogAgent** | `hogagent/` | 6 | Core A-share investment research skills |
 | **OpenClaw** | `openclaw/` | 16 | All HogAgent skills + 10 additional utility skills |
 | **Hermes** | `hermes/` | 16 | OpenClaw-equivalent skill set with Hermes-native secrets and Node.js prerequisites |
-| **Optional** | `optional/` | 3 | Rich PPT generation and global market data extensions |
+| **Optional** | `optional/` | 4 | Short-video production, rich PPT generation and global market data extensions |
 
 ## Windows command compatibility
 
@@ -89,6 +89,7 @@ Run `node --test tests/gateway-watchlist-api.test.mjs` as well as the MCP and ve
 
 | Skill | Version | Description |
 |-------|---------|-------------|
+| `ffmpeg-video` | 1.0.2 | Local FFmpeg short-video production: copywriting, storyboards, subtitles, audio, export checks and installation guidance |
 | `gen-rich-ppt` | 1.1.2 | Generate polished image-based PPT/PPTX decks with built-in or OpenAI-compatible image models |
 | `hog-finnhub` | 1.1.2 | Global stock data via Finnhub API: quotes, fundamentals, analyst ratings, news, forex, crypto (excludes China A-shares) |
 | `hog-openbb` | 1.1.3 | Global financial data via OpenBB Platform: macro economics, options chains, global indices, forex, commodities (excludes China A-shares) |
