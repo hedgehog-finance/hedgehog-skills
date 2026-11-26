@@ -10,7 +10,7 @@ Create a concise `outline.md` draft before generating images. For each slide, de
 
 - Slide number
 - Slide title
-- 3-5 key points
+- Key points appropriate to the slide's role and reading density
 - Optional visual idea
 - Layout role and intent, such as cover, agenda, section divider, concept explanation, process, comparison, timeline, data evidence, architecture, case study, summary, or Q&A
 - Required source images, if any, including the image path or attachment name, its role on the slide, and whether it is a strict input asset or only a style/layout reference

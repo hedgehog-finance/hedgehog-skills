@@ -1,6 +1,6 @@
 ---
 name: gen-rich-ppt
-version: 1.1.2
+version: 1.1.3
 description: >
   Generate polished, visually unified, image-based PowerPoint/PPTX decks from articles,
   reports, papers, notes, outlines, or ideas. Use when the user wants a rich visual
@@ -47,6 +47,13 @@ python3 -m pip install -r "<skill_path>/requirements.txt"
 ```
 
 如果虚拟环境或依赖目录被删除、Skill 被重新安装/更新，或 Python 报告 `No module named ...`，请在执行生成脚本前重新运行安装命令。
+
+## 视觉排版与质感
+
+- 根据已选风格统筹字体、配色、背景、图像语言与留白；参考图和内置风格用于启发，具体构图由内容决定。
+- 每页围绕核心信息安排视觉重心、层级与阅读顺序，随页面角色变化版式和疏密，让整套有连贯性与节奏。
+- 背景的色彩、图像、纹理或装饰应服务于表达，兼顾风格与文字、图表的对比度；不为美化堆砌效果。
+- 把这些意图带入每页提示词，既检查单页的可读性与细节，也总览整套的协调性。拥挤时调整构图或内容分配，避免靠缩小文字解决；不固定模板、配色、页数或要点数量。
 
 ## 核心约束
 
@@ -143,7 +150,7 @@ export GEN_RICH_PPT_IMAGE_MODEL="gpt-image-2"
 
 1. 理解素材和目标。
    - 确认受众、用途、页数、语言、品牌约束和必须使用的素材。
-   - 未指定页数时，通常选择 8–12 页。
+   - 未指定页数时，根据内容、用途和讲述节奏安排。
 
 2. 规划并确认大纲。
    - 先读 `docs/workflow-gates-and-progress.md` 与 `docs/outline-style-and-sample.md`。

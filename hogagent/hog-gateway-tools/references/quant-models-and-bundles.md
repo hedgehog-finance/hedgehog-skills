@@ -1,0 +1,15 @@
+# Local models
+
+Use the existing [quant workflow](quant-workflow.md): discover → inspect enabled/available operations and their complete inputSchema → write capability arguments as UTF-8 JSON → `node <skill_path>/cli.mjs quant-call quant_run_start --request-file <json-file>` → query the same quant run until terminal → read its report. The file contains providerId, operation, idempotencyKey and input, never an HTTP/JSON-RPC wrapper. Keep the same idempotencyKey when submission is uncertain. Plugin installation/configuration remains user-controlled; never enable missing permissions or install a Python runtime as a side effect of a calculation. Multi-step research uses work/task; a quant run is not a Work/Task ID.
+
+## Kronos (`providerId: "kronos"`)
+
+Operations: `forecast` (forecast), `rank` (research), `volatility` (risk-management), `finetune` (research); all use `quant_run_start`. Explicitly select operation because research has multiple operations. No commercial compute service; the user's bridge must already have local source/weights.
+
+Every input includes source, currency, timezone, frequency daily/minute, priceAdjustment raw/split-dividend-adjusted, volumeUnit shares, amountUnit currency, asOf, seed. Each bar needs offset-bearing time and availableAt plus open/high/low/close/volume/amount. Never invent turnover amount using close×volume. Existing generic datasets lack amount; prepare explicit bounded OHLCVA series from authorized data. Require time≤availableAt≤asOf, strictly increasing timestamps, consistent units and correct exchange futureTimes.
+
+Prediction operations need `series:[{symbol,bars}]`, `futureTimes`, `temperature`, `topP`, `samples`. Forecast/volatility use one asset; rank uses 2–32 assets on the same historical grid. Minimum 16 bars; small/base context≤512, mini≤2048; horizon≤64, samples≤64, asset×horizon×samples≤16384, total input≤20000 bars. Volatility additionally requires periodsPerYear and samples≥2. Sampled invalid OHLCVA fails rather than being repaired.
+
+Rank is expected terminal close / last observed close − 1 before costs, not a trading instruction or neutralized alpha. Volatility averages pathwise squared log returns before aggregation; it includes drift and is not calibrated VaR. Do not confuse average price-path volatility with pathwise uncertainty.
+
+Fine-tuning requires separate `training`/`validation` series and window,stride,epochs,batchSize,learningRate; every sequence needs window+1 observations. All training availability must precede validation; validation assets need training data. Tokenizer is frozen, native Predictor is trained, best validation checkpoint is selected. Validation loss is not independent test performance. Returned modelRunId can be used by later operations on the same bridge; asOf cannot predate the model's training/validation cutoff and data semantics must match. Cancelled/failed/modified checkpoints cannot be reused. Do not pass arbitrary model/output paths. Gateway report backup does not include external checkpoint files.

@@ -1,0 +1,9 @@
+{
+  "name": "epochal-skill",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0",
+  "type": "module",
+  "description": "Timestamp-grounded forecasting with Epochal Time Portal historical search and fetch",
+  "engines": { "node": ">=18" }
+}

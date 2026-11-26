@@ -9,19 +9,19 @@ const EXPECTED = {
   "ffmpeg-video": "1.0.2",
   "company-valuation": "3.0.5",
   deliver_files: "2.1.3",
-  "doc-convert": "2.1.2",
+  "doc-convert": "2.1.3",
   "fin-calc": "1.0.4",
   "gen-chart": "2.4.2",
-  "gen-ppt": "2.4.3",
+  "gen-ppt": "2.4.4",
   "hedgehog-company-index-data": "1.12.0",
   "hedgehog-macro-industry-data": "1.8.3",
   "hedgehog-news-reports": "1.9.3",
-  "hog-gateway-tools": "3.8.3",
+  "hog-gateway-tools": "3.9.15",
   math_calc: "1.1.2",
   "table-convert": "1.1.2",
   "tech-indicators": "1.1.2",
   web_fetch: "1.1.3",
-  "gen-rich-ppt": "1.1.2",
+  "gen-rich-ppt": "1.1.3",
   "hog-finnhub": "1.1.2",
   "hog-openbb": "1.1.3",
 };
@@ -86,7 +86,7 @@ test("platform manifests and embedded CLI versions match package versions", () =
 
   for (const platform of ["hogagent", "openclaw", "hermes"]) {
     const gateway = readFileSync(join(REPO_ROOT, platform, "hog-gateway-tools", "cli.mjs"), "utf8");
-    assert.match(gateway, /const VERSION = "3\.8\.3"/);
+    assert.equal(gateway.match(/const VERSION = "([^"]+)"/)?.[1], EXPECTED["hog-gateway-tools"]);
   }
   for (const platform of ["openclaw", "hermes"]) {
     const deliver = readFileSync(join(REPO_ROOT, platform, "deliver_files", "cli.mjs"), "utf8");
@@ -119,5 +119,28 @@ test("gen-ppt shared files and published version tables stay synchronized", () =
   }
   for (const readme of ["README.md", "openclaw/README.md", "hermes/README.md"]) {
     assert.ok(readFileSync(join(REPO_ROOT, readme), "utf8").includes("| `gen-ppt` | " + EXPECTED["gen-ppt"] + " |"), readme);
+  }
+});
+
+
+test("Gateway tools runtimes, references and versions match all distributions and the bundled source", () => {
+  const canonical = join(REPO_ROOT, "hogagent", "hog-gateway-tools");
+  const copies = [join(REPO_ROOT, "openclaw", "hog-gateway-tools"), join(REPO_ROOT, "hermes", "hog-gateway-tools")];
+  const bundled = resolve(REPO_ROOT, "../hedgehog/hedgehog-gateway/src/agent/bundled-skills/hog-gateway-tools");
+  if (existsSync(bundled)) copies.push(bundled);
+  const files = sharedGenPptFiles(canonical);
+  for (const copy of copies) {
+    assert.equal(validateSkillDirectory(copy), true);
+    assert.deepEqual(sharedGenPptFiles(copy), files, `${copy}: runtime/reference file list`);
+    for (const file of files) assert.deepEqual(readFileSync(join(copy, file)), readFileSync(join(canonical, file)), `${copy}: ${file}`);
+  }
+  const expected = readFileSync(join(canonical, "SKILL.md"), "utf8");
+  assert.equal(readFileSync(join(copies[0], "SKILL.md"), "utf8"), expected);
+  const hermes = readFileSync(join(copies[1], "SKILL.md"), "utf8");
+  assert.match(hermes, /prerequisites:\n  commands: \[node\]/);
+  assert.equal(hermes.replace("compatibility: Requires Node.js >=18 in the Hermes terminal runtime.\nprerequisites:\n  commands: [node]\n", "").replaceAll("${HERMES_SKILL_DIR}", "<skill_path>"), expected);
+  if (existsSync(bundled)) assert.equal(readFileSync(join(bundled, "SKILL.md"), "utf8"), expected);
+  for (const readme of ["README.md", "hogagent/README.md", "openclaw/README.md", "hermes/README.md"]) {
+    assert.ok(readFileSync(join(REPO_ROOT, readme), "utf8").includes("| `hog-gateway-tools` | " + EXPECTED["hog-gateway-tools"] + " |"), readme);
   }
 });

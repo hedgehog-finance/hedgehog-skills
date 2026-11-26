@@ -134,6 +134,13 @@ export class GeneralMcpClient {
 
   async rpc(method, params = {}, name) {
     const requestId = randomUUID();
+    const requestBody = JSON.stringify({
+      jsonrpc: "2.0", id: requestId, method,
+      params: { ...params, _meta: clientMeta(this.clientInfo) },
+    });
+    if (Buffer.byteLength(requestBody, "utf8") > 10 * 1024 * 1024) {
+      throw new McpRequestError("MCP request body exceeds 10 MiB including the JSON-RPC envelope; reduce the snapshot or use an existing dataset ID");
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.requestTimeoutMs);
     try {
@@ -148,12 +155,7 @@ export class GeneralMcpClient {
           "MCP-Method": method,
           ...(name ? { "MCP-Name": name } : {}),
         },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          method,
-          params: { ...params, _meta: clientMeta(this.clientInfo) },
-        }),
+        body: requestBody,
         signal: controller.signal,
       });
       const rawBody = await readResponseText(response);

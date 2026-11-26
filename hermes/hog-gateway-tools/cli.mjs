@@ -16,7 +16,7 @@ import {
   waitForTask,
 } from "./mcp-client.mjs";
 
-const VERSION = "3.8.3";
+const VERSION = "3.9.15";
 const INPUT_REQUIRED_EXIT_CODE = 42;
 
 function parseFlags(argv) {
@@ -200,11 +200,19 @@ async function readResource(client, uri) {
 
 function reportTaskResultArgs(args) {
   const flags = parseFlags(args);
-  const usage = "Usage: hog-gateway-tools report-task-result <task_id> [--content C] [--summary S] [--delivery-files-json-file <tmp-*.json>]";
-  validateFlags(flags, ["content", "summary", "delivery-files-json", "delivery-files-json-file"]);
+  const usage = "Usage: hog-gateway-tools report-task-result <task_id> [--content C | --content-file path] [--summary S] [--delivery-files-json-file <tmp-*.json>]";
+  validateFlags(flags, ["content", "content-file", "summary", "delivery-files-json", "delivery-files-json-file"]);
   const [taskId] = exactPositionals(args, 1, usage);
   const result = {};
   if (flags.content && flags.content !== true) result.content = flags.content;
+  if (flags["content-file"] !== undefined) {
+    if (flags.content !== undefined) throw new Error("--content and --content-file are mutually exclusive");
+    if (typeof flags["content-file"] !== "string") throw new Error("--content-file requires a file path");
+    const info = statSync(flags["content-file"]);
+    if (!info.isFile() || info.size > 10 * 1024 * 1024) throw new Error("Content file must be a regular UTF-8 file no larger than 10MB");
+    result.content = readFileSync(flags["content-file"], "utf8").replace(/^\uFEFF/, "");
+    if (!result.content.trim()) throw new Error("Content file must not be empty");
+  }
   if (flags.summary && flags.summary !== true) result.summary = flags.summary;
   const deliveryFiles = parseJsonFlagOrFile(flags, "delivery-files-json", "delivery-files-json-file");
   if (deliveryFiles !== undefined) {
@@ -462,6 +470,8 @@ Usage:
   hog-gateway-tools watchlist-add <verified-stock-code> [--list-type watchlist|candidate]
   hog-gateway-tools watchlist-move <id> --from candidate|watchlist --to watchlist|candidate
   hog-gateway-tools api-preview --request-file <tmp-hog-gateway-tools-id.json>
+  hog-gateway-tools quant-discover
+  hog-gateway-tools quant-call <quant_capability> --request-file <tmp-hog-gateway-tools-id.json>
   hog-gateway-tools api-call --request-file <tmp-hog-gateway-tools-id.json>
   hog-gateway-tools recommend-resource --source-type T --title X [options]
   hog-gateway-tools recommend-resource --batch-file <tmp-hog-gateway-tools-id.json>
@@ -494,6 +504,24 @@ async function execute(client, command, args, options) {
     throw new Error("--user-id is not supported; Gateway derives user identity from the MCP token");
   }
   switch (command) {
+    case "quant-discover": {
+      validateFlags(parseFlags(args), []);
+      exactPositionals(args, 0, "Usage: quant-discover");
+      return callTool(client, "quant_discover", {}, options);
+    }
+    case "quant-call": {
+      const flags = parseFlags(args); validateFlags(flags, ["request-file"]);
+      const [operation] = exactPositionals(args, 1, "Usage: quant-call <capability> --request-file <file.json>");
+      const allowed = new Set(["quant_catalog", "quant_plugin_connect", "quant_execute", "quant_run_start", "quant_session_start", "quant_session_feed", "quant_runs_list", "quant_run_get", "quant_run_reconcile", "quant_run_cancel", "quant_events_read", "quant_datasets_list", "quant_dataset_get", "quant_dataset_create", "quant_artifact_read", "quant_strategies_list", "quant_strategy_save", "quant_strategy_generate", "quant_qlib_research", "quant_generation_get", "quant_generation_review"]);
+      if (!allowed.has(operation)) throw new Error("Unsupported Agent quant capability; plugin installation and configuration belong to the user");
+      if (typeof flags["request-file"] !== "string") throw new Error("--request-file is required");
+      const path = flags["request-file"];
+      const fileStat = statSync(path);
+      if (!fileStat.isFile() || fileStat.size > 10 * 1024 * 1024) throw new Error("Quant request must be a regular JSON file no larger than 10 MiB; the complete MCP envelope must also fit within 10 MiB");
+      const input = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+      if (!input || Array.isArray(input) || typeof input !== "object") throw new Error("Quant input must be an object");
+      return callTool(client, operation, input, options);
+    }
     case "report-task-result": return callTool(client, "report_task_result", reportTaskResultArgs(args), options);
     case "deliver-files": return callTool(client, "deliver_files", deliverFilesArgs(args), options);
     case "get-work-context": return callTool(client, "get_work_context", getWorkContextArgs(args), options);

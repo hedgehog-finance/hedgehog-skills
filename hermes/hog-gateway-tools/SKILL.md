@@ -1,14 +1,15 @@
 ---
 name: hog-gateway-tools
-version: 3.8.3
-description: >
-  Use authenticated Gateway General MCP for Work/Task coordination, workspace file
-  delivery, knowledge-base and cross-session memory retrieval, authorized memory
-  changes, notifications, verified watchlist additions/transfers, resource recommendations,
-  and allowlisted local Gateway HTTP API troubleshooting without extra confirmation.
+version: 3.9.15
 compatibility: Requires Node.js >=18 in the Hermes terminal runtime.
 prerequisites:
   commands: [node]
+description: >
+  Use authenticated Gateway General MCP for Work/Task coordination, workspace file
+  delivery, knowledge-base and cross-session memory retrieval, authorized memory
+  changes, quant capability discovery, research, backtests and requested local simulation,
+  notifications, verified watchlist additions/transfers, resource recommendations,
+  and allowlisted local Gateway HTTP API troubleshooting without extra confirmation.
 ---
 
 # Gateway General MCP Tools
@@ -28,6 +29,8 @@ Gateway injects `HEDGEHOG_MCP_GENERAL_URL` and `HEDGEHOG_MCP_GENERAL_TOKEN` into
 
 | Command | Purpose |
 |---|---|
+| `quant-discover` | Discover installed quant adapters, enabled operations, runtime availability and input schemas |
+| `quant-call <capability> --request-file <file>` | Call an allowlisted quant operation through the same authenticated MCP capability |
 | `report-task-result <task_id>` | Report a workflow result, optionally with files |
 | `deliver-files <path...>` | Deliver existing workspace files as restricted Resource Links |
 | `get-work-context <work_id>` | Read Work context; optional `--task-id` |
@@ -122,4 +125,21 @@ Durable MCP Tasks are polled to a terminal state at the server interval, clamped
 
 Report invalid arguments or permission denial without unchanged retries. Unknown Gateway tools/methods or protocol incompatibility require a Gateway version check; never silently switch transports. An independently documented HTTP operation is available only through the allowlisted fallback flow above, never to evade denied permissions. Stop after two consecutive connection/timeout/HTTP 404 failures and ask the user to check/restart Gateway. For uncertain mutations, verify the outcome before retrying; recommendation receipts and memory checks are described above.
 
-Limits: JSON payload files 10 MiB, configuration files 1 MiB, MCP responses 20 MiB. Authenticated requests reject redirects and multiline/oversized Tokens.
+Limits: JSON payload files 10 MiB; the complete serialized MCP request, including its envelope, must also fit within 10 MiB. Configuration files 1 MiB, MCP responses 20 MiB. Authenticated requests reject redirects and multiline/oversized Tokens.
+
+## Quant research and simulation
+
+For structured Work result content use `report-task-result <task_id> --content-file <UTF-8 file> --summary <summary>`; do not combine it with --content. Project quant result Tasks can declare `{"quant":{"runIds":["actual-completed-run-id"],"strategyVersionIds":["actual-version-id"]}}` in that file. Gateway verifies and saves the actual evidence into existing project results before completing the Work; it does not trust fabricated metrics in the Task text. Either ID list may be omitted. Read the workflow reference for native generation and rule-review continuation.
+
+For plugin research, indicators, financial screening, portfolio/risk analysis, forecasting, strategy generation, backtests or requested local simulation, read [the quant calling workflow](references/quant-workflow.md).
+
+Use the existing CLI: discover capabilities → write task parameters to a JSON file → call the named capability → read its run status and report. Do not generate a new HTTP/MCP client script. Data preparation and custom strategy code are separate tasks when needed. Skill instructions guide the workflow; `cli.mjs` sends authenticated MCP requests to the same Gateway capabilities used by application interfaces.
+
+- [Analysis inputs and examples](references/quant-analytics.md): skfolio, QuantStats, ML4T Diagnostic, StatsForecast, arch, Backtrader indicators and QuantLib bond analytics.
+- [Qlib research and strategies](references/quant-qlib.md): factor/PIT features, reusable models, rolling/search/ensemble, native strategy backtests and bounded automatic research Work.
+- [策略实验 / Strategy experiments](references/quant-strategy-experiment.md): local Algorithm Framework, fixed momentum signal, two portfolio candidates and one later held-out evaluation; existing project Work and report canvas.
+- [Factor libraries and TA-Lib](references/quant-factors.md): native indicator discovery, Alpha101/158 panels, CZSC signals.
+- [Local models](references/quant-models-and-bundles.md): Kronos OHLCVA forecasting, ranking, volatility and fine-tuning.
+- [ciwei-ai financial/information snapshots](references/quant-ciwei-data.md): acquire through the installed data Skills, then import for financial filters or event research.
+
+Plugin installation/configuration remains user-controlled. A successful run submission is not a completed calculation; quant run IDs are different from Work/Task IDs. Do not route quant calls through the generic HTTP fallback.

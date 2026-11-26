@@ -16,7 +16,7 @@ from .base import ImageProvider
 
 
 UrlOpen = Callable[..., Any]
-USER_AGENT = "gen-rich-ppt-skill/1.1.2 (+https://github.com/ningzimu/codex-ppt-skill)"
+USER_AGENT = "gen-rich-ppt-skill/1.1.3 (+https://github.com/ningzimu/codex-ppt-skill)"
 MAX_JSON_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_RESPONSE_BYTES = 50 * 1024 * 1024
 MAX_POLL_SECONDS = 600.0
