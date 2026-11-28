@@ -55,6 +55,18 @@ Additional operations are independent opt-ins. Catalogue upgrades do not grant p
 - Backtrader `indicators`: positive daily closes for one symbol, period 2–250, at least period+1 dates, explicit raw or split-dividend-adjusted prices. Native SMA/EMA/RSI_Safe/Bollinger bands retain warmup nulls. RSI is 0–100; other values use price units. This does not run a trading strategy.
 - QuantLib `bond-analytics`: plain fixed-rate bond, issueDate≤settlementDate<maturityDate, term at most 100 years. Annual/semiannual/quarterly coupons; actual-365-fixed or 30-360-bond-basis day count. Coupon and yield are annual decimals. Calendar is unadjusted, schedule generated backward; no call feature, ex-coupon period or settlement-day cashflows. cleanPrice/dirtyPrice/accruedInterest are per 100 nominal, settlementValue/cashflows/DV01 scale to faceAmount. DV01 is positive first-order loss for a +1bp yield change. Do not assume these conventions match every exchange-listed bond.
 
+## Performance from a completed backtest
+
+When the discovered QuantStats input schema supports `sourceRunId`, use `quant-call quant_run_start --request-file <file>` with:
+
+```json
+{"providerId":"quantstats","operation":"analyze","idempotencyKey":"unique-backtest-review","input":{"sourceRunId":"actual-completed-run-id","periodsPerYear":252,"riskFreeRate":0}}
+```
+
+For `rolling-performance`, also supply window. This reads a completed LEAN/Backtrader daily `backtest`, not a simulation session, execution account, Qlib/vn.py report or optimization parent. It assumes fixed initial capital without external deposits/withdrawals. The Gateway freezes returns from actual asset events, includes first-day performance relative to initial capital, and verifies exchange dates against the immutable snapshot. Missing/duplicate days, invalid equity, unsupported daily returns outside (-1,1), or changed provenance fail rather than being filled or resampled.
+
+Do not mix sourceRunId with currency, dates, returns or benchmark. For a benchmark comparison use the existing explicitly aligned return input. The `quant-run:` source namespace is reserved for verified ledger provenance; do not fabricate it. Reuse the original request/key after uncertain delivery, read the completed run and artifact, and preserve poor results. Older Gateways without this schema require explicit verified returns; never bypass schema checks or pass cash balances as portfolio equity. This workflow neither enables execution nor implements account valuation or Brinson attribution.
+
 ## Versioned factor evaluation
 
 For analyze-signal, optional evaluation contains factorName, factorVersion, definition, validationEnd, selectionPeriod (one of periods), direction (positive/negative), knownAtObservation:true and optional candidates (at most 7). Each candidate has id, version, definition and values aligned exactly with every input observation. The original factor is baseline; no duplicate IDs or baseline override. Supply only contemporaneously known features, never forward labels.

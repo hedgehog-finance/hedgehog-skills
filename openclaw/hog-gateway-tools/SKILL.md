@@ -1,6 +1,6 @@
 ---
 name: hog-gateway-tools
-version: 3.9.15
+version: 3.9.17
 description: >
   Use authenticated Gateway General MCP for Work/Task coordination, workspace file
   delivery, knowledge-base and cross-session memory retrieval, authorized memory
@@ -129,6 +129,8 @@ Limits: JSON payload files 10 MiB; the complete serialized MCP request, includin
 For structured Work result content use `report-task-result <task_id> --content-file <UTF-8 file> --summary <summary>`; do not combine it with --content. Project quant result Tasks can declare `{"quant":{"runIds":["actual-completed-run-id"],"strategyVersionIds":["actual-version-id"]}}` in that file. Gateway verifies and saves the actual evidence into existing project results before completing the Work; it does not trust fabricated metrics in the Task text. Either ID list may be omitted. Read the workflow reference for native generation and rule-review continuation.
 
 For plugin research, indicators, financial screening, portfolio/risk analysis, forecasting, strategy generation, backtests or requested local simulation, read [the quant calling workflow](references/quant-workflow.md).
+
+For explicitly requested portfolio simulation signals, native fills, receipts or recovery, also read [execution and recovery](references/quant-execution.md). Account creation remains user-only; do not convert native fills into new trades or promote local replay into server performance.
 
 Use the existing CLI: discover capabilities → write task parameters to a JSON file → call the named capability → read its run status and report. Do not generate a new HTTP/MCP client script. Data preparation and custom strategy code are separate tasks when needed. Skill instructions guide the workflow; `cli.mjs` sends authenticated MCP requests to the same Gateway capabilities used by application interfaces.
 

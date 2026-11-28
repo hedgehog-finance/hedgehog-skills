@@ -16,7 +16,7 @@ import {
   waitForTask,
 } from "./mcp-client.mjs";
 
-const VERSION = "3.9.15";
+const VERSION = "3.9.17";
 const INPUT_REQUIRED_EXIT_CODE = 42;
 
 function parseFlags(argv) {
@@ -512,7 +512,7 @@ async function execute(client, command, args, options) {
     case "quant-call": {
       const flags = parseFlags(args); validateFlags(flags, ["request-file"]);
       const [operation] = exactPositionals(args, 1, "Usage: quant-call <capability> --request-file <file.json>");
-      const allowed = new Set(["quant_catalog", "quant_plugin_connect", "quant_execute", "quant_run_start", "quant_session_start", "quant_session_feed", "quant_runs_list", "quant_run_get", "quant_run_reconcile", "quant_run_cancel", "quant_events_read", "quant_datasets_list", "quant_dataset_get", "quant_dataset_create", "quant_artifact_read", "quant_strategies_list", "quant_strategy_save", "quant_strategy_generate", "quant_qlib_research", "quant_generation_get", "quant_generation_review"]);
+      const allowed = new Set(["quant_catalog", "quant_plugin_connect", "quant_execute", "quant_run_start", "quant_session_start", "quant_session_feed", "quant_session_batches", "quant_execution_accounts", "quant_execution_bind", "quant_execution_submit", "quant_execution_reconcile", "quant_execution_signals", "quant_execution_native_events", "quant_runs_list", "quant_run_get", "quant_run_reconcile", "quant_run_cancel", "quant_events_read", "quant_datasets_list", "quant_dataset_get", "quant_dataset_create", "quant_artifact_read", "quant_strategies_list", "quant_strategy_save", "quant_strategy_generate", "quant_qlib_research", "quant_generation_get", "quant_generation_review"]);
       if (!allowed.has(operation)) throw new Error("Unsupported Agent quant capability; plugin installation and configuration belong to the user");
       if (typeof flags["request-file"] !== "string") throw new Error("--request-file is required");
       const path = flags["request-file"];
