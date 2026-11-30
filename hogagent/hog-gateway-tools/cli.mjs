@@ -16,7 +16,8 @@ import {
   waitForTask,
 } from "./mcp-client.mjs";
 
-const VERSION = "3.9.17";
+const VERSION = "3.9.20";
+const MARKET_DATA_TIMEOUT_MS = 150_000;
 const INPUT_REQUIRED_EXIT_CODE = 42;
 
 function parseFlags(argv) {
@@ -68,6 +69,19 @@ function validateFlags(flags, allowed, valueRequired = allowed) {
       throw new Error(`--${name} requires a non-empty value`);
     }
   }
+}
+
+async function readProjectRunHandle(stream) {
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of stream) {
+    length += chunk.length;
+    if (length > 256) throw new Error("Invalid project runtime handle on stdin");
+    chunks.push(chunk);
+  }
+  const handle = Buffer.concat(chunks).toString("utf8").trim();
+  if (!/^[a-zA-Z0-9_-]{20,200}$/.test(handle)) throw new Error("Invalid project runtime handle on stdin");
+  return handle;
 }
 
 function exactPositionals(argv, count, usage) {
@@ -186,8 +200,8 @@ async function finishTask(client, task, options) {
   return { output: successfulToolOutput(finalTask.result), exitCode: 0 };
 }
 
-async function callTool(client, toolName, args, options) {
-  const result = await client.callTool(toolName, args);
+async function callTool(client, toolName, args, options, requestTimeoutMs) {
+  const result = await client.callTool(toolName, args, requestTimeoutMs);
   if (!isTaskStart(result) || options.noWait) {
     return { output: isTaskStart(result) ? result : successfulToolOutput(result), exitCode: 0 };
   }
@@ -471,7 +485,7 @@ Usage:
   hog-gateway-tools watchlist-move <id> --from candidate|watchlist --to watchlist|candidate
   hog-gateway-tools api-preview --request-file <tmp-hog-gateway-tools-id.json>
   hog-gateway-tools quant-discover
-  hog-gateway-tools quant-call <quant_capability> --request-file <tmp-hog-gateway-tools-id.json>
+  hog-gateway-tools quant-call <quant_capability> --request-file <tmp-hog-gateway-tools-id.json> [--runtime-handle-stdin]
   hog-gateway-tools api-call --request-file <tmp-hog-gateway-tools-id.json>
   hog-gateway-tools recommend-resource --source-type T --title X [options]
   hog-gateway-tools recommend-resource --batch-file <tmp-hog-gateway-tools-id.json>
@@ -510,9 +524,10 @@ async function execute(client, command, args, options) {
       return callTool(client, "quant_discover", {}, options);
     }
     case "quant-call": {
-      const flags = parseFlags(args); validateFlags(flags, ["request-file"]);
+      const flags = parseFlags(args); validateFlags(flags, ["request-file", "runtime-handle-stdin"], ["request-file"]);
+      if ("runtime-handle-stdin" in flags && flags["runtime-handle-stdin"] !== true) throw new Error("--runtime-handle-stdin takes no argument");
       const [operation] = exactPositionals(args, 1, "Usage: quant-call <capability> --request-file <file.json>");
-      const allowed = new Set(["quant_catalog", "quant_plugin_connect", "quant_execute", "quant_run_start", "quant_session_start", "quant_session_feed", "quant_session_batches", "quant_execution_accounts", "quant_execution_bind", "quant_execution_submit", "quant_execution_reconcile", "quant_execution_signals", "quant_execution_native_events", "quant_runs_list", "quant_run_get", "quant_run_reconcile", "quant_run_cancel", "quant_events_read", "quant_datasets_list", "quant_dataset_get", "quant_dataset_create", "quant_artifact_read", "quant_strategies_list", "quant_strategy_save", "quant_strategy_generate", "quant_qlib_research", "quant_generation_get", "quant_generation_review"]);
+      const allowed = new Set(["quant_data_sources", "quant_data_prepare", "quant_data_demands", "quant_data_check", "quant_data_read", "quant_data_refresh", "quant_data_pause", "quant_catalog", "quant_execute", "quant_run_start", "quant_session_start", "quant_session_feed", "quant_session_batches", "quant_execution_accounts", "quant_execution_bind", "quant_execution_submit", "quant_execution_reconcile", "quant_execution_signals", "quant_execution_native_events", "quant_runs_list", "quant_run_get", "quant_run_reconcile", "quant_run_cancel", "quant_events_read", "quant_datasets_list", "quant_dataset_get", "quant_dataset_create", "quant_artifact_read", "quant_strategies_list", "quant_strategy_save", "quant_strategy_generate", "quant_qlib_research", "quant_generation_get", "quant_generation_review"]);
       if (!allowed.has(operation)) throw new Error("Unsupported Agent quant capability; plugin installation and configuration belong to the user");
       if (typeof flags["request-file"] !== "string") throw new Error("--request-file is required");
       const path = flags["request-file"];
@@ -520,7 +535,10 @@ async function execute(client, command, args, options) {
       if (!fileStat.isFile() || fileStat.size > 10 * 1024 * 1024) throw new Error("Quant request must be a regular JSON file no larger than 10 MiB; the complete MCP envelope must also fit within 10 MiB");
       const input = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
       if (!input || Array.isArray(input) || typeof input !== "object") throw new Error("Quant input must be an object");
-      return callTool(client, operation, input, options);
+      if (Object.hasOwn(input, "runtimeHandle")) throw new Error("Keep the runtime handle out of saved files; use --runtime-handle-stdin");
+      if (flags["runtime-handle-stdin"]) input.runtimeHandle = await readProjectRunHandle(process.stdin);
+      const readsMarketData = operation === "quant_data_prepare" || operation === "quant_data_refresh";
+      return callTool(client, operation, input, options, readsMarketData ? MARKET_DATA_TIMEOUT_MS : undefined);
     }
     case "report-task-result": return callTool(client, "report_task_result", reportTaskResultArgs(args), options);
     case "deliver-files": return callTool(client, "deliver_files", deliverFilesArgs(args), options);

@@ -16,7 +16,7 @@ const EXPECTED = {
   "hedgehog-company-index-data": "1.12.0",
   "hedgehog-macro-industry-data": "1.8.3",
   "hedgehog-news-reports": "1.9.3",
-  "hog-gateway-tools": "3.9.17",
+  "hog-gateway-tools": "3.9.20",
   math_calc: "1.1.2",
   "table-convert": "1.1.2",
   "tech-indicators": "1.1.2",

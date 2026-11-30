@@ -1,7 +1,7 @@
 {
   "name": "hog-gateway-tools",
   "license": "GPL-3.0",
-  "version": "3.9.17",
+  "version": "3.9.20",
   "private": true,
   "type": "module",
   "description": "Authenticated Gateway MCP CLI for quant discovery, research, backtests and simulation, Work/Task, Knowledge, Memory, watchlists and allowlisted HTTP fallback.",

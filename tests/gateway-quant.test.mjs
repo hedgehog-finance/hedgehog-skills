@@ -11,7 +11,7 @@ const skill = process.env.SKILL_UNDER_TEST ? resolve(process.env.SKILL_UNDER_TES
   : fileURLToPath(new URL('../openclaw/hog-gateway-tools/', import.meta.url));
 const cli = join(skill, 'cli.mjs');
 const { GeneralMcpClient } = await import(pathToFileURL(join(skill, 'mcp-client.mjs')));
-const capabilities = ['quant_catalog', 'quant_plugin_connect', 'quant_execute', 'quant_run_start', 'quant_session_start', 'quant_session_feed', 'quant_session_batches', 'quant_execution_accounts', 'quant_execution_bind', 'quant_execution_submit', 'quant_execution_reconcile', 'quant_execution_signals', 'quant_execution_native_events', 'quant_runs_list', 'quant_run_get', 'quant_run_reconcile', 'quant_run_cancel', 'quant_events_read', 'quant_datasets_list', 'quant_dataset_get', 'quant_dataset_create', 'quant_artifact_read', 'quant_strategies_list', 'quant_strategy_save', 'quant_strategy_generate', 'quant_qlib_research', 'quant_generation_get', 'quant_generation_review'];
+const capabilities = ['quant_data_sources', 'quant_data_demands', 'quant_data_prepare', 'quant_data_check', 'quant_data_read', 'quant_data_refresh', 'quant_data_pause', 'quant_catalog', 'quant_execute', 'quant_run_start', 'quant_session_start', 'quant_session_feed', 'quant_session_batches', 'quant_execution_accounts', 'quant_execution_bind', 'quant_execution_submit', 'quant_execution_reconcile', 'quant_execution_signals', 'quant_execution_native_events', 'quant_runs_list', 'quant_run_get', 'quant_run_reconcile', 'quant_run_cancel', 'quant_events_read', 'quant_datasets_list', 'quant_dataset_get', 'quant_dataset_create', 'quant_artifact_read', 'quant_strategies_list', 'quant_strategy_save', 'quant_strategy_generate', 'quant_qlib_research', 'quant_generation_get', 'quant_generation_review'];
 
 async function fixture(callback) {
   const dir = await mkdtemp(join(tmpdir(), 'gateway-quant-cli-'));
@@ -74,7 +74,7 @@ test('rejects malformed inputs and user-only plugin management before sending', 
       ['quant-call', 'quant_run_start'], ['quant-call', 'quant_run_start', '--request-file', dir],
       ['quant-call', 'quant_run_start', '--request-file', file, '--user-id', 'different'],
       ['quant-call', 'quant_run_start', '--request-file', file, '--request-file', file],
-      ...['quant_plugin_install', 'quant_plugin_configure', 'quant_plugin_enable', 'quant_plugin_disconnect', 'quant_plugin_uninstall', 'quant_execution_create', 'llm_request_execute'].map(name => ['quant-call', name, '--request-file', file]),
+      ...['quant_data_source_configure', 'quant_plugin_connect', 'quant_plugin_install', 'quant_plugin_configure', 'quant_plugin_enable', 'quant_plugin_disconnect', 'quant_plugin_uninstall', 'quant_execution_create', 'llm_request_execute'].map(name => ['quant-call', name, '--request-file', file]),
     ];
     for (const args of cases) assert.notEqual((await run(args)).code, 0, args.join(' '));
     for (const text of ['[]', 'null', '"scalar"', '{invalid', ' '.repeat(10 * 1024 * 1024 + 1)]) {

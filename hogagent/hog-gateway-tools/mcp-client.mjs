@@ -132,7 +132,7 @@ export class GeneralMcpClient {
     this.requestTimeoutMs = requestTimeoutMs;
   }
 
-  async rpc(method, params = {}, name) {
+  async rpc(method, params = {}, name, requestTimeoutMs = this.requestTimeoutMs) {
     const requestId = randomUUID();
     const requestBody = JSON.stringify({
       jsonrpc: "2.0", id: requestId, method,
@@ -142,7 +142,7 @@ export class GeneralMcpClient {
       throw new McpRequestError("MCP request body exceeds 10 MiB including the JSON-RPC envelope; reduce the snapshot or use an existing dataset ID");
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.requestTimeoutMs);
+    const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
     try {
       const response = await fetch(this.url, {
         method: "POST",
@@ -196,7 +196,7 @@ export class GeneralMcpClient {
       return body.result;
     } catch (error) {
       if (error?.name === "AbortError") {
-        throw new McpRequestError(`MCP request timed out after ${this.requestTimeoutMs} ms`);
+        throw new McpRequestError(`MCP request timed out after ${requestTimeoutMs} ms`);
       }
       throw error;
     } finally {
@@ -204,8 +204,8 @@ export class GeneralMcpClient {
     }
   }
 
-  callTool(name, args = {}) {
-    return this.rpc("tools/call", { name, arguments: args }, name);
+  callTool(name, args = {}, requestTimeoutMs) {
+    return this.rpc("tools/call", { name, arguments: args }, name, requestTimeoutMs);
   }
 
   readResource(uri) {

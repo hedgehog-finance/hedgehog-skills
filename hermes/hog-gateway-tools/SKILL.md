@@ -1,6 +1,6 @@
 ---
 name: hog-gateway-tools
-version: 3.9.17
+version: 3.9.20
 compatibility: Requires Node.js >=18 in the Hermes terminal runtime.
 prerequisites:
   commands: [node]
@@ -30,7 +30,7 @@ Gateway injects `HEDGEHOG_MCP_GENERAL_URL` and `HEDGEHOG_MCP_GENERAL_TOKEN` into
 | Command | Purpose |
 |---|---|
 | `quant-discover` | Discover installed quant adapters, enabled operations, runtime availability and input schemas |
-| `quant-call <capability> --request-file <file>` | Call an allowlisted quant operation through the same authenticated MCP capability |
+| `quant-call <capability> --request-file <file>` | Call an allowlisted quant operation. For project data adoption or a projectSeries run, add `--runtime-handle-stdin` and pipe only the current turn’s transient runtimeHandle through stdin. Keep it out of files and command arguments. |
 | `report-task-result <task_id>` | Report a workflow result, optionally with files |
 | `deliver-files <path...>` | Deliver existing workspace files as restricted Resource Links |
 | `get-work-context <work_id>` | Read Work context; optional `--task-id` |
@@ -119,7 +119,7 @@ Store concise facts and lessons, not source text or transcripts; `content` must 
 
 ## Results and failures
 
-The CLI prints JSON, preferring `structuredContent` and retaining `resource_links`. Tool/protocol errors and failed/cancelled Tasks exit non-zero. Each HTTP request times out after 15 seconds. Responses must match the JSON-RPC version and request ID with exactly one of result/error; pre-dispatch errors may have `id:null`. Invalid Task identity, status, or completion result stops polling with an error, without repeating the mutation.
+The CLI prints JSON, preferring `structuredContent` and retaining `resource_links`. Tool/protocol errors and failed/cancelled Tasks exit non-zero. MCP requests allow 15 seconds by default. Historical data preparation and refresh allow 150 seconds. Responses must match the JSON-RPC version and request ID with exactly one of result/error; pre-dispatch errors may have `id:null`. Invalid Task identity, status, or completion result stops polling with an error, without repeating the mutation.
 
 Durable MCP Tasks are polled to a terminal state at the server interval, clamped to 250–30000 ms (`--poll-interval-ms` overrides it). `input_required` prints the Task and `inputRequests`, then exits **42**. Use another authorized MCP client for follow-up control; use `--no-wait` only if that client will manage the returned Task.
 
@@ -137,11 +137,8 @@ For explicitly requested portfolio simulation signals, native fills, receipts or
 
 Use the existing CLI: discover capabilities → write task parameters to a JSON file → call the named capability → read its run status and report. Do not generate a new HTTP/MCP client script. Data preparation and custom strategy code are separate tasks when needed. Skill instructions guide the workflow; `cli.mjs` sends authenticated MCP requests to the same Gateway capabilities used by application interfaces.
 
-- [Analysis inputs and examples](references/quant-analytics.md): skfolio, QuantStats, ML4T Diagnostic, StatsForecast, arch, Backtrader indicators and QuantLib bond analytics.
-- [Qlib research and strategies](references/quant-qlib.md): factor/PIT features, reusable models, rolling/search/ensemble, native strategy backtests and bounded automatic research Work.
-- [策略实验 / Strategy experiments](references/quant-strategy-experiment.md): local Algorithm Framework, fixed momentum signal, two portfolio candidates and one later held-out evaluation; existing project Work and report canvas.
-- [Factor libraries and TA-Lib](references/quant-factors.md): native indicator discovery, Alpha101/158 panels, CZSC signals.
-- [Local models](references/quant-models-and-bundles.md): Kronos OHLCVA forecasting, ranking, volatility and fine-tuning.
-- [ciwei-ai financial/information snapshots](references/quant-ciwei-data.md): acquire through the installed data Skills, then import for financial filters or event research.
+For market-series analysis in ordinary Insights Chat, use the [single finding and focused study guide](references/quant-analytics.md#洞察分析普通对话). Return verified results to the originating conversation.
+
+For [project historical data](references/quant-data-preparation.md), select a source, verify the price basis and read ready bars in revision-pinned pages. Choose any downstream research operation from the connected capabilities returned by `quant-discover` and follow its input schema.
 
 Plugin installation/configuration remains user-controlled. A successful run submission is not a completed calculation; quant run IDs are different from Work/Task IDs. Do not route quant calls through the generic HTTP fallback.
