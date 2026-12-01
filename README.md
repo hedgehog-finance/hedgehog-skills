@@ -36,7 +36,7 @@ For CLIs that accept a business parameter object, all Agents use one parameter p
 |-------|---------|-------------|
 | `hedgehog-company-index-data` | 1.12.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
 | `hedgehog-financial-report-analysis` | 1.3.0 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
-| `hog-gateway-tools` | 3.9.20 | Authenticated Gateway MCP CLI: historical data preparation, quant discovery/research/backtests/simulation, Work/Task, Knowledge, Memory, file delivery, watchlists and allowlisted HTTP fallback |
+| `hog-gateway-tools` | 4.0.0 | Authenticated Gateway MCP CLI: historical data preparation, quant discovery/research/backtests/simulation, Work/Task, Knowledge, Memory, file delivery, watchlists and allowlisted HTTP fallback |
 | `hedgehog-macro-industry-data` | 1.8.3 | Query China-US macro data: Shibor, LPR, CPI, PPI, PMI, M0/M1/M2, social financing, US Treasury yields |
 | `hedgehog-news-reports` | 1.9.3 | Unified search and analysis across financial news, A-share research reports, and listed company announcements |
 | `hedgehog-stock-research` | 2.4.0 | Four workflows: fundamentals, sentiment, technicals, and CIO research (existing-report integration or full research); focused data sub-agents, main-agent analysis and batch calculation, sectional writing |
@@ -50,7 +50,7 @@ For CLIs that accept a business parameter object, all Agents use one parameter p
 | Skill | Version | Description |
 |-------|---------|-------------|
 | `company-valuation` | 3.0.5 | Valuation engine with Vega-Lite v6 sensitivity heatmap output |
-| `deliver_files` | 2.1.3 | Compatibility wrapper for file delivery; the same restricted Resource Link flow is available in `hog-gateway-tools` 3.9.20 |
+| `deliver_files` | 2.1.3 | Compatibility wrapper for file delivery; the same restricted Resource Link flow is available in `hog-gateway-tools` 4.0.0 |
 | `doc-convert` | 2.1.3 | Document format conversion: MD / HTML / PDF / DOCX |
 | `fin-calc` | 1.0.4 | Financial calculator: PV, FV, PMT, NPV, IRR, RATE |
 | `gen-chart` | 2.4.2 | Chart generation with Vega-Lite v6, Mermaid, and ECharts |
@@ -85,11 +85,11 @@ The [bundled HTTP API category index](hogagent/hog-gateway-tools/references/gate
 
 Run `node --test tests/gateway-watchlist-api.test.mjs` as well as the MCP and version suites. All three platform copies and every maintained Git branch containing the Skill must receive the runtime files and reference together.
 
-### Quant calling workflow (3.9.20)
+### Quant calling workflow (4.0.0)
 
-`hog-gateway-tools` invokes the existing General MCP capabilities: run `quant-discover`, write business arguments to a UTF-8 JSON file, then run `quant-call <capability> --request-file <file>`. Agents do not generate replacement HTTP/MCP clients. The [quant workflow](hogagent/hog-gateway-tools/references/quant-workflow.md) distinguishes immediate calculations, background quant runs and requested simulation; run IDs are not Work/Task IDs, and submission is not completion. The [analysis reference](hogagent/hog-gateway-tools/references/quant-analytics.md) covers portfolio, performance, factor, forecast and risk tools. The [ciwei-ai workflow](hogagent/hog-gateway-tools/references/quant-ciwei-data.md) reuses installed data Skills and preserves actual data availability.
+Version 4.0.0 keeps mandatory calling rules in [the Skill](hogagent/hog-gateway-tools/SKILL.md) and obtains changing plugin knowledge from Gateway. LEAN (`lean`) and SeriesLab (`serieslab`) are default installations on supported hosts; discover current readiness before use. For a user-selected plugin, first query `quant-discover --provider-id <providerId>` or its known `--plugin-id`, even if disconnected; resolve display names using `--include-unavailable`. Do not substitute a different provider. Otherwise discover current ready operations, then request the selected operation schema. Fetch scenario instructions with `quant-discover --guide <id>` from the returned guide index. Gateway supplies capability schemas and timeouts; the CLI calls the original named MCP capability after discovery, and execution rechecks authorization. Full data contracts and strategy-format preflight use `quant-call quant_discover --request-file <file>`. Engine installation and capability enablement remain user settings. Old Skill quant reference files are removed without redirects; this version requires a Gateway supporting `discoveryVersion: 1`, with no legacy fallback.
 
-Version 3.9.20 adds project historical data preparation. Use the [quant calling workflow](hogagent/hog-gateway-tools/references/quant-workflow.md) to discover connected operations, check their inputs and track results.
+Version 3.9.20 adds project historical data preparation. Use the [quant calling entry](hogagent/hog-gateway-tools/SKILL.md) to discover connected operations, check their inputs and track results.
 
 Managed Agents receive the existing quant scopes; external clients need explicit grants, and research-automation does not include simulation. Installing this Skill does not install engines or enable their operations. Plugin installation/configuration remains user-only. The CLI rejects non-file/oversized inputs and checks the complete MCP request against the server's 10 MiB body limit; it does not route larger inputs through HTTP fallback. Ordinary requests, Knowledge/Memory, watchlist and file-delivery behavior remain available.
 

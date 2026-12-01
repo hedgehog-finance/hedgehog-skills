@@ -16,8 +16,7 @@ import {
   waitForTask,
 } from "./mcp-client.mjs";
 
-const VERSION = "3.9.20";
-const MARKET_DATA_TIMEOUT_MS = 150_000;
+const VERSION = "4.0.0";
 const INPUT_REQUIRED_EXIT_CODE = 42;
 
 function parseFlags(argv) {
@@ -484,7 +483,8 @@ Usage:
   hog-gateway-tools watchlist-add <verified-stock-code> [--list-type watchlist|candidate]
   hog-gateway-tools watchlist-move <id> --from candidate|watchlist --to watchlist|candidate
   hog-gateway-tools api-preview --request-file <tmp-hog-gateway-tools-id.json>
-  hog-gateway-tools quant-discover
+  hog-gateway-tools quant-discover [--provider-id <providerId> | --plugin-id <id>] [--operation <id>]
+  hog-gateway-tools quant-discover --guide <id> | --capability <name> | --include-unavailable
   hog-gateway-tools quant-call <quant_capability> --request-file <tmp-hog-gateway-tools-id.json> [--runtime-handle-stdin]
   hog-gateway-tools api-call --request-file <tmp-hog-gateway-tools-id.json>
   hog-gateway-tools recommend-resource --source-type T --title X [options]
@@ -513,22 +513,42 @@ Recommendation options: --content-type T, --ciwei-id ID, --resource-url URL, --s
 Memory update: use the revision from memory-recall; --task-type null / --task-desc null clear fields, --tags "" clears tags.
 Use the environment variable for tokens when possible so credentials do not appear in shell history.`;
 
+function requireQuantDiscovery(result) {
+  if (result.output?.data?.discoveryVersion !== 1) {
+    throw new Error("Gateway self-discovery is unavailable; upgrade Gateway before using plugin capabilities");
+  }
+  return result.output.data;
+}
+
 async function execute(client, command, args, options) {
   if (parseFlags(args)["user-id"] !== undefined) {
     throw new Error("--user-id is not supported; Gateway derives user identity from the MCP token");
   }
   switch (command) {
     case "quant-discover": {
-      validateFlags(parseFlags(args), []);
-      exactPositionals(args, 0, "Usage: quant-discover");
-      return callTool(client, "quant_discover", {}, options);
+      const flags = parseFlags(args);
+      validateFlags(flags, ["plugin-id", "provider-id", "operation", "guide", "capability", "include-unavailable"], ["plugin-id", "provider-id", "operation", "guide", "capability"]);
+      exactPositionals(args, 0, "Usage: quant-discover [--provider-id <providerId> | --plugin-id <id>] [--operation <id>] | --guide <id> | --capability <name>");
+      if (flags["plugin-id"] && flags["provider-id"]) throw new Error("Choose --plugin-id or --provider-id, not both");
+      if (flags.operation && !flags["plugin-id"] && !flags["provider-id"]) throw new Error("--operation requires --plugin-id or --provider-id");
+      if ("include-unavailable" in flags && flags["include-unavailable"] !== true) throw new Error("--include-unavailable takes no argument");
+      if ((flags.guide || flags.capability) && Object.keys(flags).length !== 1) throw new Error("--guide and --capability must be used alone");
+      const input = flags.guide ? { guide: flags.guide } : flags.capability ? { capability: flags.capability } : {
+        view: "summary", ...(flags["plugin-id"] ? { pluginId: flags["plugin-id"] } : {}),
+        ...(flags["provider-id"] ? { providerId: flags["provider-id"] } : {}),
+        ...(flags.operation ? { operation: flags.operation } : {}),
+        ...(flags["include-unavailable"] ? { includeUnavailable: true } : {}),
+      };
+      const result = await callTool(client, "quant_discover", input, options);
+      if (result.exitCode === 0 && !isTaskStart(result.output)) requireQuantDiscovery(result);
+      return result;
     }
     case "quant-call": {
       const flags = parseFlags(args); validateFlags(flags, ["request-file", "runtime-handle-stdin"], ["request-file"]);
       if ("runtime-handle-stdin" in flags && flags["runtime-handle-stdin"] !== true) throw new Error("--runtime-handle-stdin takes no argument");
       const [operation] = exactPositionals(args, 1, "Usage: quant-call <capability> --request-file <file.json>");
-      const allowed = new Set(["quant_data_sources", "quant_data_prepare", "quant_data_demands", "quant_data_check", "quant_data_read", "quant_data_refresh", "quant_data_pause", "quant_catalog", "quant_execute", "quant_run_start", "quant_session_start", "quant_session_feed", "quant_session_batches", "quant_execution_accounts", "quant_execution_bind", "quant_execution_submit", "quant_execution_reconcile", "quant_execution_signals", "quant_execution_native_events", "quant_runs_list", "quant_run_get", "quant_run_reconcile", "quant_run_cancel", "quant_events_read", "quant_datasets_list", "quant_dataset_get", "quant_dataset_create", "quant_artifact_read", "quant_strategies_list", "quant_strategy_save", "quant_strategy_generate", "quant_qlib_research", "quant_generation_get", "quant_generation_review"]);
-      if (!allowed.has(operation)) throw new Error("Unsupported Agent quant capability; plugin installation and configuration belong to the user");
+      // Gateway owns the callable capability catalogue and its authorization rules.
+      if (!/^quant_[a-z0-9_]+$/.test(operation)) throw new Error("Use a named quant capability returned by Gateway discovery");
       if (typeof flags["request-file"] !== "string") throw new Error("--request-file is required");
       const path = flags["request-file"];
       const fileStat = statSync(path);
@@ -537,8 +557,18 @@ async function execute(client, command, args, options) {
       if (!input || Array.isArray(input) || typeof input !== "object") throw new Error("Quant input must be an object");
       if (Object.hasOwn(input, "runtimeHandle")) throw new Error("Keep the runtime handle out of saved files; use --runtime-handle-stdin");
       if (flags["runtime-handle-stdin"]) input.runtimeHandle = await readProjectRunHandle(process.stdin);
-      const readsMarketData = operation === "quant_data_prepare" || operation === "quant_data_refresh";
-      return callTool(client, operation, input, options, readsMarketData ? MARKET_DATA_TIMEOUT_MS : undefined);
+      let requestTimeoutMs;
+      if (operation !== "quant_discover") {
+        const discovered = await callTool(client, "quant_discover", { capability: operation }, options);
+        if (discovered.exitCode !== 0 || isTaskStart(discovered.output)) return discovered;
+        const capability = requireQuantDiscovery(discovered).capability;
+        if (capability?.id !== operation || !Number.isInteger(capability.requestTimeoutMs)
+          || capability.requestTimeoutMs < 15000 || capability.requestTimeoutMs > 300000) {
+          throw new Error("Invalid Gateway quant capability descriptor; no operation was submitted");
+        }
+        requestTimeoutMs = capability.requestTimeoutMs;
+      }
+      return callTool(client, operation, input, options, requestTimeoutMs);
     }
     case "report-task-result": return callTool(client, "report_task_result", reportTaskResultArgs(args), options);
     case "deliver-files": return callTool(client, "deliver_files", deliverFilesArgs(args), options);

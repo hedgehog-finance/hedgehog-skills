@@ -1,13 +1,14 @@
 ---
 name: hog-gateway-tools
-version: 3.9.20
+version: 4.0.0
 compatibility: Requires Node.js >=18 in the Hermes terminal runtime.
 prerequisites:
   commands: [node]
 description: >
   Use authenticated Gateway General MCP for Work/Task coordination, workspace file
   delivery, knowledge-base and cross-session memory retrieval, authorized memory
-  changes, quant capability discovery, research, backtests and requested local simulation,
+  changes. For data analysis, quantitative research, factors/strategies or model prediction,
+  discover and call Gateway plugins. Also supports requested local simulation,
   notifications, verified watchlist additions/transfers, resource recommendations,
   and allowlisted local Gateway HTTP API troubleshooting without extra confirmation.
 ---
@@ -23,14 +24,16 @@ Gateway injects `HEDGEHOG_MCP_GENERAL_URL` and `HEDGEHOG_MCP_GENERAL_TOKEN` into
 - URL priority: `--url` → `HEDGEHOG_MCP_GENERAL_URL` → `gateway.mcpGeneralUrl` in `~/.hogagent/hogagent.json` → `http://127.0.0.1:59102/mcp`. Use HTTP(S), no embedded credentials, and the `/mcp` endpoint.
 - Token priority: `--token` → `HEDGEHOG_MCP_GENERAL_TOKEN`. Prefer the environment variable to avoid shell-history exposure.
 - Identity and permissions come from the Token/Profile. `--user-id` is rejected; never switch identities to bypass denial.
-- Knowledge and Memory use this General MCP entrypoint only, without the legacy KB endpoint or native memory extension. Arbitrary tool calls, tool/type discovery, `push_workflow`, `list_extensions`, and direct MCP Task control are not exposed.
+- Knowledge and Memory use this General MCP entrypoint only, without the legacy KB endpoint or native memory extension. Arbitrary tool calls, general MCP tool/type discovery, `push_workflow`, `list_extensions`, and direct MCP Task control are not exposed.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `quant-discover` | Discover installed quant adapters, enabled operations, runtime availability and input schemas |
-| `quant-call <capability> --request-file <file>` | Call an allowlisted quant operation. For project data adoption or a projectSeries run, add `--runtime-handle-stdin` and pipe only the current turn’s transient runtimeHandle through stdin. Keep it out of files and command arguments. |
+| `quant-discover` | Discover current plugin capabilities and Gateway-owned guide IDs |
+| `quant-discover --provider-id PROVIDER_ID` / `--plugin-id ID` | Find the user-selected plugin even if disconnected; add `--operation ID` for its full contract |
+| `quant-discover --guide ID` / `--capability NAME` | Read one current Gateway guide or authenticated capability schema |
+| `quant-call <capability> --request-file <file>` | Call a named quant capability authorized by Gateway discovery. For project data adoption or a projectSeries run, add `--runtime-handle-stdin` and pipe only the current turn’s transient runtimeHandle through stdin. Keep it out of files and command arguments. |
 | `report-task-result <task_id>` | Report a workflow result, optionally with files |
 | `deliver-files <path...>` | Deliver existing workspace files as restricted Resource Links |
 | `get-work-context <work_id>` | Read Work context; optional `--task-id` |
@@ -119,7 +122,7 @@ Store concise facts and lessons, not source text or transcripts; `content` must 
 
 ## Results and failures
 
-The CLI prints JSON, preferring `structuredContent` and retaining `resource_links`. Tool/protocol errors and failed/cancelled Tasks exit non-zero. MCP requests allow 15 seconds by default. Historical data preparation and refresh allow 150 seconds. Responses must match the JSON-RPC version and request ID with exactly one of result/error; pre-dispatch errors may have `id:null`. Invalid Task identity, status, or completion result stops polling with an error, without repeating the mutation.
+The CLI prints JSON, preferring `structuredContent` and retaining `resource_links`. Tool/protocol errors and failed/cancelled Tasks exit non-zero. MCP requests allow 15 seconds by default; quant operation timeouts come from Gateway discovery. Responses must match the JSON-RPC version and request ID with exactly one of result/error; pre-dispatch errors may have `id:null`. Invalid Task identity, status, or completion result stops polling with an error, without repeating the mutation.
 
 Durable MCP Tasks are polled to a terminal state at the server interval, clamped to 250–30000 ms (`--poll-interval-ms` overrides it). `input_required` prints the Task and `inputRequests`, then exits **42**. Use another authorized MCP client for follow-up control; use `--no-wait` only if that client will manage the returned Task.
 
@@ -129,16 +132,15 @@ Limits: JSON payload files 10 MiB; the complete serialized MCP request, includin
 
 ## Quant research and simulation
 
-For structured Work result content use `report-task-result <task_id> --content-file <UTF-8 file> --summary <summary>`; do not combine it with --content. Project quant result Tasks can declare `{"quant":{"runIds":["actual-completed-run-id"],"strategyVersionIds":["actual-version-id"]}}` in that file. Gateway verifies and saves the actual evidence into existing project results before completing the Work; it does not trust fabricated metrics in the Task text. Either ID list may be omitted. Read the workflow reference for native generation and rule-review continuation.
+Use plugins for data analysis, quant research, factors/strategies and model prediction. LEAN (`lean`) and SeriesLab (`serieslab`) are installed by default on supported platforms; this is not proof they are connected or enabled. **If the user specifies a plugin, first discover that exact provider with `quant-discover --provider-id <providerId>` (or its known `--plugin-id`). Never substitute another plugin without authorization.** If only a display name is known, first use `quant-discover --include-unavailable` to resolve its exact returned providerId; do not treat an unverified name/ID mismatch as not installed. Otherwise run `quant-discover` to find current capabilities, including other installed plugins. `--include-unavailable` also shows unavailable plugin summaries. Do not infer unsupported functionality from an empty ready list.
 
-For plugin research, indicators, financial screening, portfolio/risk analysis, forecasting, strategy generation, backtests or requested local simulation, read [the quant calling workflow](references/quant-workflow.md).
+Gateway returns current operation IDs, callable capability names and a guide index. Read only relevant guides with `quant-discover --guide <id>`; inspect the selected operation with `--operation <id>` and the call envelope with `--capability <name>` before execution. Full data/market schemas and strategy-format preflight remain available via `quant-call quant_discover --request-file <file>`. Methods, scripts and plugin-specific instructions are maintained by Gateway; do not recreate them or download/evaluate executable client code. An older Gateway without self-discovery must be upgraded, not bypassed.
 
-For explicitly requested portfolio simulation signals, native fills, receipts or recovery, also read [execution and recovery](references/quant-execution.md). Account creation remains user-only; do not convert native fills into new trades or promote local replay into server performance.
+Required for every call:
 
-Use the existing CLI: discover capabilities → write task parameters to a JSON file → call the named capability → read its run status and report. Do not generate a new HTTP/MCP client script. Data preparation and custom strategy code are separate tasks when needed. Skill instructions guide the workflow; `cli.mjs` sends authenticated MCP requests to the same Gateway capabilities used by application interfaces.
-
-For market-series analysis in ordinary Insights Chat, use the [single finding and focused study guide](references/quant-analytics.md#洞察分析普通对话). Return verified results to the originating conversation.
-
-For [project historical data](references/quant-data-preparation.md), select a source, verify the price basis and read ready bars in revision-pinned pages. Choose any downstream research operation from the connected capabilities returned by `quant-discover` and follow its input schema.
-
-Plugin installation/configuration remains user-controlled. A successful run submission is not a completed calculation; quant run IDs are different from Work/Task IDs. Do not route quant calls through the generic HTTP fallback.
+- Preserve user choice and module defaults. Check enabled/available state, dependencies, schemas and limitations; rediscover after state changes. Only the user manages installation, connection, configuration and permissions. References to other Skills require the host's actual Skill list or a verified path.
+- Use this CLI and business-only UTF-8 JSON objects (BOM accepted); no identities, credentials, RPC wrappers or direct HTTP/WS clients. The file and full MCP envelope each have the existing 10 MiB limit; reduce inputs explicitly, never silently truncate. Quant calls need quant:read for discovery plus the returned operation scopes. Gateway supplies callable names, schemas, scopes and timeouts; permission denial never authorizes a different transport or identity.
+- Match discovered execution: immediate → quant_execute; run → quant_run_start; session → quant_session_start only for requested simulation. Data snapshots and saved strategy versions are immutable; never backdate observations. Runs need stable idempotency keys; after an uncertain response reconcile the original run before retrying the exact key/input/selection. Never change engines or invent a new key to resubmit it.
+- Output retains `data`; submitted `data.id` is runId. Read quant_run_get / quant_run_reconcile and actual report artifacts. CLI exit 0 and queued/running/cancel_requested/interrupted are not completed calculations. Quant run IDs, generationId/workId and business/protocol Task IDs are distinct; MCP polling/--no-wait does not poll quant runs.
+- Long/multi-step work uses existing Work/Task. Read Gateway's handoff guide before generation/review or project delivery. Structured results use `report-task-result <task_id> --content-file <file> --summary <summary>`, never with --content.
+- Research/backtests do not authorize simulation. Real trading is unavailable; do not request broker credentials or submit real orders. Report actual generation/static checks/execution, data/fill assumptions and limitations; local results are not server-audited public performance.

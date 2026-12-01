@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,7 +11,7 @@ const skill = process.env.SKILL_UNDER_TEST ? resolve(process.env.SKILL_UNDER_TES
   : fileURLToPath(new URL('../openclaw/hog-gateway-tools/', import.meta.url));
 const cli = join(skill, 'cli.mjs');
 const { GeneralMcpClient } = await import(pathToFileURL(join(skill, 'mcp-client.mjs')));
-const capabilities = ['quant_data_sources', 'quant_data_demands', 'quant_data_prepare', 'quant_data_check', 'quant_data_read', 'quant_data_refresh', 'quant_data_pause', 'quant_catalog', 'quant_execute', 'quant_run_start', 'quant_session_start', 'quant_session_feed', 'quant_session_batches', 'quant_execution_accounts', 'quant_execution_bind', 'quant_execution_submit', 'quant_execution_reconcile', 'quant_execution_signals', 'quant_execution_native_events', 'quant_runs_list', 'quant_run_get', 'quant_run_reconcile', 'quant_run_cancel', 'quant_events_read', 'quant_datasets_list', 'quant_dataset_get', 'quant_dataset_create', 'quant_artifact_read', 'quant_strategies_list', 'quant_strategy_save', 'quant_strategy_generate', 'quant_qlib_research', 'quant_generation_get', 'quant_generation_review'];
+const capabilities = ['quant_data_sources', 'quant_data_demands', 'quant_data_prepare', 'quant_data_check', 'quant_data_read', 'quant_data_refresh', 'quant_data_pause', 'quant_catalog', 'quant_execute', 'quant_run_start', 'quant_session_start', 'quant_session_feed', 'quant_session_batches', 'quant_execution_accounts', 'quant_execution_bind', 'quant_execution_submit', 'quant_execution_reconcile', 'quant_execution_signals', 'quant_execution_native_events', 'quant_runs_list', 'quant_run_get', 'quant_run_reconcile', 'quant_run_cancel', 'quant_events_read', 'quant_datasets_list', 'quant_dataset_get', 'quant_dataset_create', 'quant_artifact_read', 'quant_strategies_list', 'quant_strategy_save', 'quant_strategy_generate', 'quant_qlib_research', 'quant_generation_get', 'quant_generation_review', 'quant_future_analysis'];
 
 async function fixture(callback) {
   const dir = await mkdtemp(join(tmpdir(), 'gateway-quant-cli-'));
@@ -22,9 +22,16 @@ async function fixture(callback) {
     const body = JSON.parse(Buffer.concat(chunks).toString());
     requests.push({ body, auth: req.headers.authorization, url: req.url });
     const name = body.params.name;
-    const result = body.params.arguments?.deny
-      ? { isError: true, content: [{ type: 'text', text: 'FORBIDDEN: quant:execute required' }] }
-      : { structuredContent: { data: name === 'quant_discover' ? { defaults: { backtest: 'lean-id' }, plugins: [] } : { id: 'run-1', status: 'queued', input: body.params.arguments } } };
+    const args = body.params.arguments ?? {};
+    const denied = args.deny || (name === 'quant_discover' && args.capability && !capabilities.includes(args.capability));
+    const discovery = args.capability
+      ? { capability: { id: args.capability, requestTimeoutMs: ['quant_data_prepare', 'quant_data_refresh'].includes(args.capability) ? 150000 : 15000 } }
+      : args.guide ? { guide: { id: args.guide, content: 'Gateway-owned current instructions', revision: 'fixture-revision' } }
+      : args.providerId ? { installed: true, plugin: { providerId: args.providerId, connected: false }, operations: [] }
+      : { defaults: { backtest: 'lean-id' }, plugins: [] };
+    const result = denied
+      ? { isError: true, content: [{ type: 'text', text: 'FORBIDDEN: operation unavailable or unauthorized' }] }
+      : { structuredContent: { data: name === 'quant_discover' ? { discoveryVersion: 1, ...discovery } : { id: 'run-1', status: 'queued', input: args } } };
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }));
   });
@@ -56,8 +63,10 @@ test('discovers quant capabilities and forwards every supported operation over a
       assert.equal(reply.data.status, 'queued');
       assert.deepEqual(reply.data.input, payload);
       assert.equal(requests.at(-1).body.params.name, capability);
+      assert.equal(requests.at(-2).body.params.name, 'quant_discover');
+      assert.deepEqual(requests.at(-2).body.params.arguments, { capability });
     }
-    assert.equal(requests.length, capabilities.length + 1); // No implicit Task polling or retries.
+    assert.equal(requests.length, 2 * capabilities.length + 1); // One discovery and one execution; no retries.
     for (const request of requests) {
       assert.equal(request.body.method, 'tools/call');
       assert.equal(request.auth, 'Bearer synthetic-quant-token');
@@ -66,7 +75,7 @@ test('discovers quant capabilities and forwards every supported operation over a
   });
 });
 
-test('rejects malformed inputs and user-only plugin management before sending', async () => {
+test('rejects malformed inputs and non-quant names before sending', async () => {
   await fixture(async ({ dir, run, requests }) => {
     const file = join(dir, 'input.json'); await writeFile(file, '{}');
     const cases = [
@@ -74,7 +83,7 @@ test('rejects malformed inputs and user-only plugin management before sending', 
       ['quant-call', 'quant_run_start'], ['quant-call', 'quant_run_start', '--request-file', dir],
       ['quant-call', 'quant_run_start', '--request-file', file, '--user-id', 'different'],
       ['quant-call', 'quant_run_start', '--request-file', file, '--request-file', file],
-      ...['quant_data_source_configure', 'quant_plugin_connect', 'quant_plugin_install', 'quant_plugin_configure', 'quant_plugin_enable', 'quant_plugin_disconnect', 'quant_plugin_uninstall', 'quant_execution_create', 'llm_request_execute'].map(name => ['quant-call', name, '--request-file', file]),
+      ...['llm_request_execute', 'quant_bad-name'].map(name => ['quant-call', name, '--request-file', file]),
     ];
     for (const args of cases) assert.notEqual((await run(args)).code, 0, args.join(' '));
     for (const text of ['[]', 'null', '"scalar"', '{invalid', ' '.repeat(10 * 1024 * 1024 + 1)]) {
@@ -90,7 +99,9 @@ test('denied quant operations exit unsuccessfully without HTTP fallback or retri
     const file = join(dir, 'denied.json'); await writeFile(file, JSON.stringify({ deny: true }));
     const result = await run(['quant-call', 'quant_run_start', '--request-file', file]);
     assert.notEqual(result.code, 0); assert.match(result.stderr, /FORBIDDEN/);
-    assert.equal(requests.length, 1); assert.equal(requests[0].url, '/mcp');
+    assert.equal(requests.length, 2);
+    assert.deepEqual(requests.map(item => item.body.params.name), ['quant_discover', 'quant_run_start']);
+    assert.ok(requests.every(item => item.url === '/mcp'));
   });
 });
 
@@ -112,14 +123,48 @@ test('enforces the complete MCP envelope byte limit, including multibyte UTF-8',
   } finally { globalThis.fetch = original; }
 });
 
-test('reference links resolve within the skill and no quant reference is missing from distribution', async () => {
-  for (const name of ['SKILL.md', 'references/quant-workflow.md', 'references/quant-analytics.md', 'references/quant-ciwei-data.md']) {
-    const text = await readFile(join(skill, name), 'utf8');
-    for (const [, target] of text.matchAll(/\]\(([^)#]+\.md)(?:#[^)]*)?\)/g)) {
-      if (/^https?:/.test(target)) continue;
-      await readFile(new URL(target, pathToFileURL(join(skill, name))));
-    }
+test('removes old quant references and preserves the remaining Skill links', async () => {
+  assert.deepEqual((await readdir(join(skill, 'references'))).filter(name => /^quant-.*\.md$/.test(name)), []);
+  const text = await readFile(join(skill, 'SKILL.md'), 'utf8');
+  assert.doesNotMatch(text, /references\/quant-/);
+  for (const [, target] of text.matchAll(/\]\(([^)#]+\.md)(?:#[^)]*)?\)/g)) {
+    if (/^https?:/.test(target)) continue;
+    await readFile(new URL(target, pathToFileURL(join(skill, 'SKILL.md'))));
   }
+});
+
+test('discovers requested providers, guides and schemas without rewriting their results', async () => {
+  await fixture(async ({ run, requests }) => {
+    for (const [args, expected] of [
+      [['--provider-id', 'requested-provider', '--operation', 'requested-operation'], { view: 'summary', providerId: 'requested-provider', operation: 'requested-operation' }],
+      [['--guide', 'quant-workflow'], { guide: 'quant-workflow' }],
+      [['--capability', 'quant_future_analysis'], { capability: 'quant_future_analysis' }],
+    ]) {
+      const result = await run(['quant-discover', ...args]);
+      assert.equal(result.code, 0, result.stderr);
+      assert.deepEqual(requests.at(-1).body.params.arguments, expected);
+      const data = JSON.parse(result.stdout).data;
+      if (expected.providerId) assert.equal(data.plugin.providerId, expected.providerId);
+      if (expected.guide) assert.equal(data.guide.content, 'Gateway-owned current instructions');
+      if (expected.capability) assert.equal(data.capability.id, expected.capability);
+    }
+    assert.equal(requests.length, 3);
+  });
+});
+
+test('denied management capabilities stop after discovery without executing', async () => {
+  await fixture(async ({ dir, run, requests }) => {
+    const file = join(dir, 'input.json'); await writeFile(file, '{}');
+    const denied = ['quant_data_source_configure', 'quant_plugin_connect', 'quant_plugin_install', 'quant_plugin_configure', 'quant_plugin_enable', 'quant_plugin_disconnect', 'quant_plugin_uninstall', 'quant_execution_create'];
+    for (const capability of denied) {
+      const result = await run(['quant-call', capability, '--request-file', file]);
+      assert.notEqual(result.code, 0);
+      assert.match(result.stderr, /FORBIDDEN/);
+      assert.deepEqual(requests.at(-1).body.params.arguments, { capability });
+    }
+    assert.equal(requests.length, denied.length);
+    assert.ok(requests.every(item => item.body.params.name === 'quant_discover'));
+  });
 });
 
 
