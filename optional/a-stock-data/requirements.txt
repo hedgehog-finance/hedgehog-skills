@@ -1,0 +1,9 @@
+# Complete upstream dependency set.
+mootdx>=0.10
+requests
+pandas
+stockstats
+numpy
+baostock>=0.8
+xlrd>=2.0
+openpyxl

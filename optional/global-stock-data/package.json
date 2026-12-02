@@ -1,0 +1,20 @@
+{
+  "name": "global-stock-data",
+  "version": "2.3.1",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "US, Hong Kong and global financial data recipes with official-source routing",
+  "upstream": {
+    "repository": "https://github.com/simonlin1212/global-stock-data",
+    "ref": "main",
+    "commit": "b7f22029660769baa29a4403cc61c285f35f8905",
+    "path": ".",
+    "version": "2.3.0",
+    "skillSha256": "19afb506c27f94b2a252131db42fedd298b0c747da3e4f6a22f9c5eb963535d3",
+    "integratedAt": "2026-12-03"
+  },
+  "runtime": {
+    "python": ">=3.9",
+    "requirements": "requirements.txt"
+  }
+}

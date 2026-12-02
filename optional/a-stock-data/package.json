@@ -1,0 +1,20 @@
+{
+  "name": "a-stock-data",
+  "version": "3.10.6",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "A-share public-source data recipes and embedded Python implementations",
+  "upstream": {
+    "repository": "https://github.com/simonlin1212/a-stock-data",
+    "ref": "main",
+    "commit": "0121f1ed0fa44025c13f96cb8b03062b31fc3938",
+    "path": ".",
+    "version": "3.10.5",
+    "skillSha256": "24a445b990cf7aea46399c5f0b0a54c1fbfb157417fe39de3d2249a2b7408d12",
+    "integratedAt": "2026-12-03"
+  },
+  "runtime": {
+    "python": ">=3.9",
+    "requirements": "requirements.txt"
+  }
+}

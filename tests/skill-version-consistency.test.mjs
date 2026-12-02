@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,6 +7,9 @@ import test from "node:test";
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const EXPECTED = {
+  "a-stock-data": "3.10.6",
+  "global-stock-data": "2.3.1",
+  "tushare-data": "1.1.17",
   "ffmpeg-video": "1.0.2",
   "company-valuation": "3.0.5",
   deliver_files: "2.1.3",
@@ -25,6 +29,26 @@ const EXPECTED = {
   "hog-finnhub": "1.1.2",
   "hog-openbb": "1.1.3",
 };
+
+test("imported optional data skills retain their complete pinned upstream files", () => {
+  for (const name of ["tushare-data", "a-stock-data", "global-stock-data"]) {
+    const directory = join(REPO_ROOT, "optional", name);
+    const metadata = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
+    const files = JSON.parse(readFileSync(join(directory, "upstream-files.json"), "utf8"));
+    assert.match(metadata.upstream.commit, /^[a-f0-9]{40}$/);
+    assert.ok(Object.keys(files).length > 1, `${name}: missing upstream snapshot`);
+    assert.equal(files["SKILL.md"], metadata.upstream.skillSha256);
+    for (const [file, digest] of Object.entries(files)) {
+      const original = readFileSync(join(directory, "references", "upstream", file));
+      assert.equal(createHash("sha256").update(original).digest("hex"), digest, `${name}: ${file}`);
+    }
+    const upstream = readFileSync(join(directory, "references", "upstream", "SKILL.md"), "utf8");
+    assert.equal(upstream.match(/^version: (.+)$/m)?.[1], metadata.upstream.version);
+    for (const readme of ["README.md", "optional/README.md"]) {
+      assert.ok(readFileSync(join(REPO_ROOT, readme), "utf8").includes("| `" + name + "` | " + metadata.version + " |"), readme);
+    }
+  }
+});
 
 function validateSkillDirectory(directory) {
   const packagePath = join(directory, "package.json");

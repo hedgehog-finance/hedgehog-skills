@@ -1,0 +1,20 @@
+{
+  "name": "tushare-data",
+  "version": "1.1.17",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Tushare financial data workflows with token-based access",
+  "upstream": {
+    "repository": "https://github.com/waditu-tushare/skills",
+    "ref": "master",
+    "commit": "5e12b31d09123e262c5fb38564e80c26d05cb830",
+    "path": "tushare-data",
+    "version": "1.1.16",
+    "skillSha256": "6f9ac8a66c89d96bc2bd2baaad4600c2e7942a662f0665a6b81631bdc65a4aed",
+    "integratedAt": "2026-12-03"
+  },
+  "runtime": {
+    "python": ">=3.7",
+    "requirements": "requirements.txt"
+  }
+}
