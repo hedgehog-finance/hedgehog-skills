@@ -28,6 +28,10 @@ jobs:
         env:
           FFMPEG_VIDEO_REQUIRE_INTEGRATION: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: python -m unittest discover -s tests -p test_ffmpeg_video.py
+      - name: Test A-share data modules with offline fixtures
+        run: |
+          python -m pip install requests "urllib3>=1.26" pandas numpy openpyxl
+          python -m unittest discover -s tests/a_stock_data
       - name: Run Skill CLI tests
         run: >-
           node --test

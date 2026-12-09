@@ -7,7 +7,7 @@ import test from "node:test";
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const EXPECTED = {
-  "a-stock-data": "3.10.6",
+  "a-stock-data": "3.10.8",
   "global-stock-data": "2.3.1",
   "tushare-data": "1.1.17",
   "ffmpeg-video": "1.0.2",
@@ -31,7 +31,7 @@ const EXPECTED = {
 };
 
 test("imported optional data skills retain their complete pinned upstream files", () => {
-  for (const name of ["tushare-data", "a-stock-data", "global-stock-data"]) {
+  for (const name of ["tushare-data", "global-stock-data"]) {
     const directory = join(REPO_ROOT, "optional", name);
     const metadata = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
     const files = JSON.parse(readFileSync(join(directory, "upstream-files.json"), "utf8"));
@@ -119,24 +119,47 @@ test("platform manifests and embedded CLI versions match package versions", () =
 });
 
 
-function sharedGenPptFiles(directory, relative = "") {
+function sharedSkillFiles(directory, relative = "") {
   return readdirSync(join(directory, relative), { withFileTypes: true })
-    .filter(entry => !["node_modules", "package-lock.json", "SKILL.md", ".DS_Store"].includes(entry.name))
+    .filter(entry => !["node_modules", "package-lock.json", "SKILL.md", ".DS_Store", "__pycache__"].includes(entry.name))
     .flatMap(entry => {
       const file = join(relative, entry.name);
-      return entry.isDirectory() ? sharedGenPptFiles(directory, file) : [file];
+      return entry.isDirectory() ? sharedSkillFiles(directory, file) : [file];
     })
     .sort();
 }
+
+test("a-stock-data ships standalone modules and references in all three platform bundles", () => {
+  const name = "a-stock-data";
+  const canonical = join(REPO_ROOT, "openclaw", name);
+  const files = sharedSkillFiles(canonical);
+  for (const platform of ["hogagent", "openclaw", "hermes"]) {
+    const directory = join(REPO_ROOT, platform, name);
+    assert.equal(validateSkillDirectory(directory), true);
+    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, platform, "version.json"), "utf8"));
+    assert.equal(manifest[name], EXPECTED[name]);
+    assert.deepEqual(sharedSkillFiles(directory), files);
+    for (const file of files) {
+      // HogAgent reads its per-skill JSON. The other hosts inject the two environment variables.
+      if (platform === "hogagent" && file === join("scripts", "a_stock_data", "platform_config.py")) continue;
+      assert.deepEqual(readFileSync(join(directory, file)), readFileSync(join(canonical, file)), file);
+    }
+    const entry = readFileSync(join(directory, "SKILL.md"), "utf8");
+    for (const file of files.filter(path => path.endsWith(".md") && path.startsWith("references"))) {
+      assert.ok(entry.includes(file.replaceAll("\\", "/")), `${platform}: unreachable ${file}`);
+    }
+    assert.ok(readFileSync(join(REPO_ROOT, platform, "README.md"), "utf8").includes("| `a-stock-data` | " + EXPECTED[name] + " |"));
+  }
+});
 
 test("gen-ppt shared files and published version tables stay synchronized", () => {
   const canonical = join(REPO_ROOT, "openclaw", "gen-ppt");
   const copies = [join(REPO_ROOT, "hermes", "gen-ppt")];
   const bundled = resolve(REPO_ROOT, "../hedgehog/hogagent/skills/gen-ppt");
   if (existsSync(bundled)) copies.push(bundled);
-  const files = sharedGenPptFiles(canonical);
+  const files = sharedSkillFiles(canonical);
   for (const copy of copies) {
-    assert.deepEqual(sharedGenPptFiles(copy), files, `${copy}: shared file list`);
+    assert.deepEqual(sharedSkillFiles(copy), files, `${copy}: shared file list`);
     for (const file of files) {
       assert.deepEqual(readFileSync(join(copy, file)), readFileSync(join(canonical, file)), `${copy}: ${file}`);
     }
@@ -152,10 +175,10 @@ test("Gateway tools runtimes, references and versions match all distributions an
   const copies = [join(REPO_ROOT, "openclaw", "hog-gateway-tools"), join(REPO_ROOT, "hermes", "hog-gateway-tools")];
   const bundled = resolve(REPO_ROOT, "../hedgehog/hedgehog-gateway/src/agent/bundled-skills/hog-gateway-tools");
   if (existsSync(bundled)) copies.push(bundled);
-  const files = sharedGenPptFiles(canonical);
+  const files = sharedSkillFiles(canonical);
   for (const copy of copies) {
     assert.equal(validateSkillDirectory(copy), true);
-    assert.deepEqual(sharedGenPptFiles(copy), files, `${copy}: runtime/reference file list`);
+    assert.deepEqual(sharedSkillFiles(copy), files, `${copy}: runtime/reference file list`);
     for (const file of files) assert.deepEqual(readFileSync(join(copy, file)), readFileSync(join(canonical, file)), `${copy}: ${file}`);
   }
   const expected = readFileSync(join(canonical, "SKILL.md"), "utf8");

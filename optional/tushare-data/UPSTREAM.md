@@ -11,4 +11,4 @@ Local changes: concise entrypoint and source-selection guidance, dependency decl
 
 No LICENSE file or explicit license grant was found in the upstream repository snapshot. `UNLICENSED` records that absence; the collection GPL-3.0 declaration does not relicense these imported files. Confirm upstream permission before redistribution.
 
-The complete upstream skill directory (Tushare) or repository contents (A-stock and global-stock), excluding Git internals, are preserved under `references/upstream/`. File hashes are recorded in [upstream-files.json](upstream-files.json). Readme, changelog, assets and tests are retained when supplied upstream.
+The complete upstream skill directory, excluding Git internals, is preserved under `references/upstream/`. File hashes are recorded in [upstream-files.json](upstream-files.json). Readme, changelog, assets and tests are retained when supplied upstream.

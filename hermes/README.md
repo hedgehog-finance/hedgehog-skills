@@ -1,10 +1,10 @@
 # Hermes Skills
 
-A collection of 16 skills adapted for Hermes Agent. The skill logic is synchronized from the OpenClaw distribution, with Hermes-native secret declarations and explicit Node.js runtime requirements.
+A collection of 17 skills adapted for Hermes Agent. The skill logic is synchronized from the OpenClaw distribution, with Hermes-native secret declarations and explicit Node.js runtime requirements.
 
 ## Runtime Setup
 
-Hermes Agent is Python-based and does not guarantee a Node.js runtime. Every skill declares `prerequisites.commands: [node]` and requires Node.js >=18 through its `compatibility` metadata. Skills with npm dependencies also declare `npm`; install their local dependencies before first use:
+Hermes Agent is Python-based and does not guarantee a Node.js runtime. The Node.js skills declare `prerequisites.commands: [node]` and require Node.js >=18 through their `compatibility` metadata. Skills with npm dependencies also declare `npm`; install their local dependencies before first use:
 
 ```bash
 cd ~/.hermes/skills/<skill-name>
@@ -13,12 +13,15 @@ npm install
 
 Skills requiring `npm install`: `company-valuation`, `doc-convert`, `fin-calc`, `gen-chart`, `gen-ppt`, `math_calc`, `table-convert`, `tech-indicators`, and `web_fetch`.
 
+`a-stock-data` uses Python 3.9+. Install its Python packages in the Hermes runtime as described in [its entrypoint](a-stock-data/SKILL.md).
+
 ## Skill List
 
 ### Core Investment Research Skills
 
 | Skill | Version | Description |
 |-------|---------|-------------|
+| `a-stock-data` | 3.10.8 | A-share public data from Python modules for quotes, research, capital flows, financials, macro, futures and convertibles |
 | `hedgehog-company-index-data` | 1.12.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
 | `hedgehog-financial-report-analysis` | 1.3.1 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
 | `deliver_files` | 2.1.3 | Compatibility wrapper for restricted Gateway file delivery, now also available in `hog-gateway-tools` |
@@ -65,7 +68,7 @@ Standard structure for each skill module:
 
 ## License
 
-[GPL-3.0](../LICENSE)
+[GPL-3.0](../LICENSE), with [Apache-2.0 for a-stock-data](a-stock-data/LICENSE)
 
 ## Gateway HTTP API fallback
 

@@ -1,6 +1,6 @@
 # OpenClaw Skills
 
-A collection of skills adapted for the OpenClaw platform, containing 16 skill modules. Includes all HogAgent core investment research skills plus 10 utility skills.
+A collection of skills adapted for the OpenClaw platform, containing 17 skill modules. Includes all HogAgent core investment research skills plus 10 utility skills.
 
 ## Skill List
 
@@ -8,6 +8,7 @@ A collection of skills adapted for the OpenClaw platform, containing 16 skill mo
 
 | Skill | Version | Description |
 |-------|---------|-------------|
+| `a-stock-data` | 3.10.8 | A-share public data from Python modules for quotes, research, capital flows, financials, macro, futures and convertibles |
 | `hedgehog-company-index-data` | 1.12.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
 | `hedgehog-financial-report-analysis` | 1.3.1 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
 | `deliver_files` | 2.1.3 | Compatibility wrapper for restricted Gateway file delivery, now also available in `hog-gateway-tools` |
@@ -48,7 +49,7 @@ Standard structure for each skill module:
 
 ## License
 
-[GPL-3.0](../LICENSE)
+[GPL-3.0](../LICENSE), with [Apache-2.0 for a-stock-data](a-stock-data/LICENSE)
 
 ## Gateway HTTP API fallback
 

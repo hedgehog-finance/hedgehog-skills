@@ -9,7 +9,7 @@ hedgehog-skills/
 ├── hogagent/     # Skills adapted for the HogAgent platform
 ├── openclaw/     # Skills adapted for the OpenClaw platform (includes extra utility tools)
 ├── hermes/       # Skills adapted for Hermes Agent (Python host + declared Node.js runtime)
-├── optional/     # Optional extensions (forecasting, video, rich PPT, A-share and global market data)
+├── optional/     # Optional extensions (forecasting, video, rich PPT, Tushare and global market data)
 ├── tests/        # Cross-platform contracts and synchronization checks
 ├── LICENSE       # GPL-3.0
 └── README.md
@@ -19,10 +19,10 @@ hedgehog-skills/
 
 | Platform | Directory | Skills | Description |
 |----------|-----------|--------|-------------|
-| **HogAgent** | `hogagent/` | 6 | Core A-share investment research skills |
-| **OpenClaw** | `openclaw/` | 16 | All HogAgent skills + 10 additional utility skills |
-| **Hermes** | `hermes/` | 16 | OpenClaw-equivalent skill set with Hermes-native secrets and Node.js prerequisites |
-| **Optional** | `optional/` | 8 | Historical forecasting, short-video production, rich PPT generation, Tushare, A-share and global market data extensions |
+| **HogAgent** | `hogagent/` | 7 | Core A-share investment research skills |
+| **OpenClaw** | `openclaw/` | 17 | All HogAgent skills + 10 additional utility skills |
+| **Hermes** | `hermes/` | 17 | OpenClaw-equivalent skill set with Hermes-native secrets and Node.js prerequisites |
+| **Optional** | `optional/` | 7 | Historical forecasting, short-video production, rich PPT generation, Tushare and global market data extensions |
 
 ## Windows command compatibility
 
@@ -34,12 +34,15 @@ For CLIs that accept a business parameter object, all Agents use one parameter p
 
 | Skill | Version | Description |
 |-------|---------|-------------|
+| `a-stock-data` | 3.10.8 | A-share public data from Python modules for quotes, research, capital flows, financials, macro, futures and convertibles |
 | `hedgehog-company-index-data` | 1.12.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
 | `hedgehog-financial-report-analysis` | 1.3.0 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
 | `hog-gateway-tools` | 4.0.0 | Authenticated Gateway MCP CLI: historical data preparation, quant discovery/research/backtests/simulation, Work/Task, Knowledge, Memory, file delivery, watchlists and allowlisted HTTP fallback |
 | `hedgehog-macro-industry-data` | 1.8.3 | Query China-US macro data: Shibor, LPR, CPI, PPI, PMI, M0/M1/M2, social financing, US Treasury yields |
 | `hedgehog-news-reports` | 1.9.3 | Unified search and analysis across financial news, A-share research reports, and listed company announcements |
 | `hedgehog-stock-research` | 2.4.0 | Four workflows: fundamentals, sentiment, technicals, and CIO research (existing-report integration or full research); focused data sub-agents, main-agent analysis and batch calculation, sectional writing |
+
+[A-share public-data setup and source routing](openclaw/a-stock-data/SKILL.md) lists the Python dependencies and links to the modules by topic. Install the complete skill directory for your platform. For upstream releases, follow the [A-stock upgrade guide](docs/a-stock-data-upgrade.md).
 
 ### Cross-Agent Authentication
 
@@ -99,7 +102,6 @@ The Gateway-bundled `hedgehog-gateway/src/agent/bundled-skills/hog-gateway-tools
 
 | Skill | Version | Description |
 |-------|---------|-------------|
-| `a-stock-data` | 3.10.6 | Complete A-share public-data recipes and embedded Python implementations |
 | `ffmpeg-video` | 1.0.2 | Local FFmpeg short-video production: copywriting, storyboards, subtitles, audio, export checks and installation guidance |
 | `epochal-skill` | 1.0.0 | Timestamp-grounded forecasting with Epochal Time Portal historical search and fetch |
 | `gen-rich-ppt` | 1.1.3 | Generate polished image-based PPT/PPTX decks with built-in or OpenAI-compatible image models |
@@ -108,7 +110,7 @@ The Gateway-bundled `hedgehog-gateway/src/agent/bundled-skills/hog-gateway-tools
 | `hog-openbb` | 1.1.3 | Global financial data via OpenBB Platform: macro economics, options chains, global indices, forex, commodities (excludes China A-shares) |
 | `tushare-data` | 1.1.17 | Tushare data retrieval, cleaning, comparison and export with token-based access |
 
-The three imported data skills retain complete upstream snapshots, code, supplied tests and assets; concise entrypoints route to the relevant sections without removing capabilities. See [optional setup and source selection](optional/README.md) for Python dependencies, credentials, upstream commits and licensing. Versions shown here are local integration versions; these skills remain optional.
+Tushare and global-stock retain their complete upstream snapshots. See [optional setup and source selection](optional/README.md) for credentials, provenance and licensing.
 
 ## GenPPT Development
 
@@ -130,7 +132,7 @@ The check includes the bundled HogAgent copy when the sibling `hedgehog` checkou
 
 ## License
 
-This project is licensed under the [GPL-3.0](LICENSE) open source license, subject to imported material's own terms. The derived `optional/gen-rich-ppt` skill retains its upstream MIT license. The imported A-stock and global-stock snapshots retain Apache-2.0; the Tushare snapshot has no explicit upstream license grant and is marked `UNLICENSED`. See [optional licenses](optional/README.md#license).
+This project is licensed under the [GPL-3.0](LICENSE) open source license, subject to imported material's own terms. The derived `optional/gen-rich-ppt` skill retains its upstream MIT license. The A-stock distributions retain their [Apache-2.0 license](openclaw/a-stock-data/LICENSE), as does the global-stock snapshot; the Tushare snapshot has no explicit upstream license grant and is marked `UNLICENSED`. See [optional licenses](optional/README.md#license).
 
 ## Manifest and delivery alignment
 

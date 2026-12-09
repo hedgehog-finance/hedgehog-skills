@@ -1,0 +1,12 @@
+# Public HTTP sources and tabular results
+requests
+urllib3>=1.26
+pandas
+numpy
+# Consensus estimates (HTML) and exchange / macro workbooks
+lxml
+xlrd>=2.0
+openpyxl
+# Optional TCP providers, included for a full installation
+baostock>=0.8
+mootdx>=0.10

@@ -11,4 +11,4 @@ Local changes: concise entrypoint and source-selection guidance, dependency decl
 
 Original author: Simon 林 (simonlin1212). The imported material retains its upstream Apache-2.0 [LICENSE](LICENSE) and attribution in the snapshot.
 
-The complete upstream skill directory (Tushare) or repository contents (A-stock and global-stock), excluding Git internals, are preserved under `references/upstream/`. File hashes are recorded in [upstream-files.json](upstream-files.json). Readme, changelog, assets and tests are retained when supplied upstream.
+The complete upstream repository, excluding Git internals, is preserved under `references/upstream/`. File hashes are recorded in [upstream-files.json](upstream-files.json). Readme, changelog, assets and tests are retained when supplied upstream.

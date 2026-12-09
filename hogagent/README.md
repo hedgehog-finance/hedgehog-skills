@@ -1,11 +1,12 @@
 # HogAgent Skills
 
-A collection of A-share investment research skills adapted for the HogAgent platform, containing 6 skill modules.
+A collection of A-share investment research skills adapted for the HogAgent platform, containing 7 skill modules.
 
 ## Skill List
 
 | Skill | Version | Description |
 |-------|---------|-------------|
+| `a-stock-data` | 3.10.8 | A-share public data from Python modules for quotes, research, capital flows, financials, macro, futures and convertibles |
 | `hedgehog-company-index-data` | 1.12.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
 | `hedgehog-financial-report-analysis` | 1.3.1 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
 | `hog-gateway-tools` | 4.0.0 | Authenticated Gateway MCP CLI: historical data preparation, quant discovery/research/backtests/simulation, Work/Task, Knowledge, Memory, file delivery, watchlists and allowlisted HTTP fallback |
@@ -31,7 +32,7 @@ Standard structure for each skill module:
 
 ## License
 
-[GPL-3.0](../LICENSE)
+[GPL-3.0](../LICENSE), with [Apache-2.0 for a-stock-data](a-stock-data/LICENSE)
 
 ## Gateway HTTP API fallback
 
