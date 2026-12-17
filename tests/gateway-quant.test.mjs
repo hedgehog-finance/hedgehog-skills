@@ -13,7 +13,7 @@ const cli = join(skill, 'cli.mjs');
 const { GeneralMcpClient } = await import(pathToFileURL(join(skill, 'mcp-client.mjs')));
 const capabilities = ['quant_data_sources', 'quant_data_demands', 'quant_data_prepare', 'quant_data_check', 'quant_data_read', 'quant_data_refresh', 'quant_data_pause', 'quant_catalog', 'quant_execute', 'quant_run_start', 'quant_session_start', 'quant_session_feed', 'quant_session_batches', 'quant_execution_accounts', 'quant_execution_bind', 'quant_execution_submit', 'quant_execution_reconcile', 'quant_execution_signals', 'quant_execution_native_events', 'quant_runs_list', 'quant_run_get', 'quant_run_reconcile', 'quant_run_cancel', 'quant_events_read', 'quant_datasets_list', 'quant_dataset_get', 'quant_dataset_create', 'quant_artifact_read', 'quant_strategies_list', 'quant_strategy_save', 'quant_strategy_generate', 'quant_qlib_research', 'quant_generation_get', 'quant_generation_review', 'quant_future_analysis'];
 
-async function fixture(callback) {
+async function fixture(callback, discover = data => data) {
   const dir = await mkdtemp(join(tmpdir(), 'gateway-quant-cli-'));
   const requests = [];
   const server = createServer(async (req, res) => {
@@ -26,12 +26,13 @@ async function fixture(callback) {
     const denied = args.deny || (name === 'quant_discover' && args.capability && !capabilities.includes(args.capability));
     const discovery = args.capability
       ? { capability: { id: args.capability, requestTimeoutMs: ['quant_data_prepare', 'quant_data_refresh'].includes(args.capability) ? 150000 : 15000 } }
+      : args.view === 'library' ? { source: 'versioned-plugin-catalog', runtimeVerified: false, total: 1, matches: [{ name: 'ROC20' }] }
       : args.guide ? { guide: { id: args.guide, content: 'Gateway-owned current instructions', revision: 'fixture-revision' } }
       : args.providerId ? { installed: true, plugin: { providerId: args.providerId, connected: false }, operations: [] }
       : { defaults: { backtest: 'lean-id' }, plugins: [] };
     const result = denied
       ? { isError: true, content: [{ type: 'text', text: 'FORBIDDEN: operation unavailable or unauthorized' }] }
-      : { structuredContent: { data: name === 'quant_discover' ? { discoveryVersion: 1, ...discovery } : { id: 'run-1', status: 'queued', input: args } } };
+      : { structuredContent: { data: name === 'quant_discover' ? discover({ discoveryVersion: 1, ...discovery }) : { id: 'run-1', status: 'queued', input: args } } };
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }));
   });
@@ -79,6 +80,9 @@ test('rejects malformed inputs and non-quant names before sending', async () => 
   await fixture(async ({ dir, run, requests }) => {
     const file = join(dir, 'input.json'); await writeFile(file, '{}');
     const cases = [
+      ['quant-discover', '--plugin-id'], ['quant-discover', '--include-unavailable=false'],
+      ['quant-discover', '--guide', 'quant-factors', '--capability', 'quant_run_start'],
+      ['quant-discover', '--guide', 'quant-analytics', '--operation', 'run'],
       ['quant-discover', '--operation', 'backtest'], ['quant-discover', 'unexpected'],
       ['quant-call', 'quant_run_start'], ['quant-call', 'quant_run_start', '--request-file', dir],
       ['quant-call', 'quant_run_start', '--request-file', file, '--user-id', 'different'],
@@ -137,6 +141,10 @@ test('discovers requested providers, guides and schemas without rewriting their 
   await fixture(async ({ run, requests }) => {
     for (const [args, expected] of [
       [['--provider-id', 'requested-provider', '--operation', 'requested-operation'], { view: 'summary', providerId: 'requested-provider', operation: 'requested-operation' }],
+      [['--library', '均线'], { view: 'library', query: '均线' }],
+      [['--plugin-id', 'chosen', '--library=SMA'], { view: 'library', query: 'SMA', pluginId: 'chosen' }],
+      [['--plugin-id', 'chosen'], { view: 'summary', pluginId: 'chosen' }],
+      [['--include-unavailable'], { view: 'summary', includeUnavailable: true }],
       [['--guide', 'quant-workflow'], { guide: 'quant-workflow' }],
       [['--capability', 'quant_future_analysis'], { capability: 'quant_future_analysis' }],
     ]) {
@@ -148,6 +156,60 @@ test('discovers requested providers, guides and schemas without rewriting their 
       if (expected.guide) assert.equal(data.guide.content, 'Gateway-owned current instructions');
       if (expected.capability) assert.equal(data.capability.id, expected.capability);
     }
+    assert.equal(requests.length, 7);
+  });
+});
+
+test('full strategy preflight returns the Gateway payload without recursive discovery', async () => {
+  const data = { strategyFormats: ['source-only'], futureField: { value: '原文' } };
+  await fixture(async ({ dir, run, requests }) => {
+    const file = join(dir, 'preflight.json');
+    await writeFile(file, '{"backtest":false}');
+    const reply = await run(['quant-call', 'quant_discover', '--request-file', file]);
+    assert.equal(reply.code, 0, reply.stderr);
+    assert.deepEqual(JSON.parse(reply.stdout).data, data);
+    assert.equal(requests.length, 1);
+    assert.deepEqual(requests[0].body.params.arguments, { backtest: false });
+  }, () => data);
+});
+
+test('invalid discovery version, capability or timeout stops execution before submission', async () => {
+  for (const response of [
+    {},
+    { discoveryVersion: 1, capability: { id: 'quant_other', requestTimeoutMs: 15000 } },
+    { discoveryVersion: 1, capability: { id: 'quant_run_start', requestTimeoutMs: 1 } },
+  ]) {
+    await fixture(async ({ dir, run, requests }) => {
+      const file = join(dir, 'input.json');
+      await writeFile(file, '{}');
+      const reply = await run(['quant-call', 'quant_run_start', '--request-file', file]);
+      assert.notEqual(reply.code, 0);
+      assert.deepEqual(requests.map(r => r.body.params.name), ['quant_discover']);
+    }, () => response);
+  }
+});
+
+test('searches ready libraries with one optional selector and never executes a plugin', async () => {
+  await fixture(async ({ run, requests }) => {
+    for (const [args, selector] of [
+      [[], {}],
+      [['--provider-id', 'qlib'], { providerId: 'qlib' }],
+      [['--plugin-id', 'installed-qlib'], { pluginId: 'installed-qlib' }],
+    ]) {
+      const result = await run(['quant-discover', '--library', 'ROC20', ...args]);
+      assert.equal(result.code, 0, result.stderr);
+      const { data } = JSON.parse(result.stdout);
+      assert.equal(data.runtimeVerified, false);
+      assert.deepEqual(data.matches, [{ name: 'ROC20' }]);
+      assert.equal(requests.at(-1).body.params.name, 'quant_discover');
+      assert.deepEqual(requests.at(-1).body.params.arguments, { view: 'library', query: 'ROC20', ...selector });
+    }
+    for (const args of [
+      ['--library'], ['--library', '  '], ['--library', 'ROC20', '--include-unavailable'],
+      ['--library', 'ROC20', '--provider-id', 'qlib', '--operation', 'features'],
+      ['--library', 'ROC20', '--provider-id', 'qlib', '--plugin-id', 'installed-qlib'],
+      ['--library', 'ROC20', '--guide', 'quant-factors'], ['--library', 'ROC20', '--capability', 'quant_run_start'],
+    ]) assert.notEqual((await run(['quant-discover', ...args])).code, 0, args.join(' '));
     assert.equal(requests.length, 3);
   });
 });
@@ -170,8 +232,8 @@ test('denied management capabilities stop after discovery without executing', as
 
 test('reports structured Work content from UTF-8 files and rejects ambiguous inputs before sending', async () => {
   await fixture(async ({ dir, run, requests }) => {
-    const file = join(dir, '结果 内容.json');
-    const content = JSON.stringify({ quant: { runIds: ['completed-run'], strategyVersionIds: ['strategy-version'] } });
+    const file = join(dir, "研究 O'Brien 结果.json");
+    const content = JSON.stringify({ analysis: '保留中文与换行\n证据', quant: { runIds: ['completed-run'], strategyVersionIds: ['strategy-version'] } });
     await writeFile(file, '\uFEFF' + content);
     const result = await run(['report-task-result', 'task-1', '--content-file', file, '--summary', '研究完成']);
     assert.equal(result.code, 0, result.stderr);

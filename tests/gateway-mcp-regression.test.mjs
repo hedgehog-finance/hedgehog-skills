@@ -88,3 +88,17 @@ test('completed tasks retain structured result and resource links', async () => 
   const task = await clientModule.waitForTask({ getTask: async () => ({ taskId: 't', status: 'completed', result }) }, { taskId: 't', status: 'working' }, 250);
   assert.deepEqual(clientModule.printableToolResult(task.result), { delivered: 1, resource_links: result.content });
 });
+
+test('uses the discovered timeout and forwards the original input to a new quant capability', async () => {
+  const calls = [];
+  const client = { callTool: async (name, args, timeout) => {
+    calls.push([name, args.capability ?? args.value, timeout]);
+    const data = name === 'quant_discover'
+      ? { discoveryVersion: 1, capability: { id: args.capability, requestTimeoutMs: 150000 } }
+      : { result: 'actual reply' };
+    return { structuredContent: { data } };
+  } };
+  const result = await functions.execute(client, 'quant-call', ['quant_future_operation', '--request-file', batchFile({ value: 42 })], {});
+  assert.deepEqual(calls, [['quant_discover', 'quant_future_operation', undefined], ['quant_future_operation', 42, 150000]]);
+  assert.equal(result.output.data.result, 'actual reply');
+});

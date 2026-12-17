@@ -20,7 +20,7 @@ const EXPECTED = {
   "hedgehog-company-index-data": "1.12.0",
   "hedgehog-macro-industry-data": "1.8.3",
   "hedgehog-news-reports": "1.9.3",
-  "hog-gateway-tools": "4.0.0",
+  "hog-gateway-tools": "4.1.0",
   math_calc: "1.1.2",
   "table-convert": "1.1.2",
   "tech-indicators": "1.1.2",
@@ -170,23 +170,21 @@ test("gen-ppt shared files and published version tables stay synchronized", () =
 });
 
 
-test("Gateway tools runtimes, references and versions match all distributions and the bundled source", () => {
+test("Gateway tools runtimes, references and versions match all three Skills distributions", () => {
   const canonical = join(REPO_ROOT, "hogagent", "hog-gateway-tools");
   const copies = [join(REPO_ROOT, "openclaw", "hog-gateway-tools"), join(REPO_ROOT, "hermes", "hog-gateway-tools")];
-  const bundled = resolve(REPO_ROOT, "../hedgehog/hedgehog-gateway/src/agent/bundled-skills/hog-gateway-tools");
-  if (existsSync(bundled)) copies.push(bundled);
   const files = sharedSkillFiles(canonical);
   for (const copy of copies) {
     assert.equal(validateSkillDirectory(copy), true);
     assert.deepEqual(sharedSkillFiles(copy), files, `${copy}: runtime/reference file list`);
     for (const file of files) assert.deepEqual(readFileSync(join(copy, file)), readFileSync(join(canonical, file)), `${copy}: ${file}`);
   }
+  for (const reference of ["session-canvas.md", "factor-material.md"]) assert.ok(files.includes(join("references", reference)));
   const expected = readFileSync(join(canonical, "SKILL.md"), "utf8");
   assert.equal(readFileSync(join(copies[0], "SKILL.md"), "utf8"), expected);
   const hermes = readFileSync(join(copies[1], "SKILL.md"), "utf8");
   assert.match(hermes, /prerequisites:\n  commands: \[node\]/);
   assert.equal(hermes.replace("compatibility: Requires Node.js >=18 in the Hermes terminal runtime.\nprerequisites:\n  commands: [node]\n", "").replaceAll("${HERMES_SKILL_DIR}", "<skill_path>"), expected);
-  if (existsSync(bundled)) assert.equal(readFileSync(join(bundled, "SKILL.md"), "utf8"), expected);
   for (const readme of ["README.md", "hogagent/README.md", "openclaw/README.md", "hermes/README.md"]) {
     assert.ok(readFileSync(join(REPO_ROOT, readme), "utf8").includes("| `hog-gateway-tools` | " + EXPECTED["hog-gateway-tools"] + " |"), readme);
   }

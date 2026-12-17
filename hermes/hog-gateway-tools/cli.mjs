@@ -16,7 +16,7 @@ import {
   waitForTask,
 } from "./mcp-client.mjs";
 
-const VERSION = "4.0.0";
+const VERSION = "4.1.0";
 const INPUT_REQUIRED_EXIT_CODE = 42;
 
 function parseFlags(argv) {
@@ -484,6 +484,7 @@ Usage:
   hog-gateway-tools watchlist-move <id> --from candidate|watchlist --to watchlist|candidate
   hog-gateway-tools api-preview --request-file <tmp-hog-gateway-tools-id.json>
   hog-gateway-tools quant-discover [--provider-id <providerId> | --plugin-id <id>] [--operation <id>]
+  hog-gateway-tools quant-discover --library <term> [--provider-id <id> | --plugin-id <id>]
   hog-gateway-tools quant-discover --guide <id> | --capability <name> | --include-unavailable
   hog-gateway-tools quant-call <quant_capability> --request-file <tmp-hog-gateway-tools-id.json> [--runtime-handle-stdin]
   hog-gateway-tools api-call --request-file <tmp-hog-gateway-tools-id.json>
@@ -527,14 +528,17 @@ async function execute(client, command, args, options) {
   switch (command) {
     case "quant-discover": {
       const flags = parseFlags(args);
-      validateFlags(flags, ["plugin-id", "provider-id", "operation", "guide", "capability", "include-unavailable"], ["plugin-id", "provider-id", "operation", "guide", "capability"]);
-      exactPositionals(args, 0, "Usage: quant-discover [--provider-id <providerId> | --plugin-id <id>] [--operation <id>] | --guide <id> | --capability <name>");
+      const selectors = ["library", "plugin-id", "provider-id", "operation", "guide", "capability"];
+      validateFlags(flags, [...selectors, "include-unavailable"], selectors);
+      exactPositionals(args, 0, "Usage: quant-discover [--provider-id <providerId> | --plugin-id <id>] [--operation <id> | --library <term>] | --guide <id> | --capability <name> | --include-unavailable");
       if (flags["plugin-id"] && flags["provider-id"]) throw new Error("Choose --plugin-id or --provider-id, not both");
       if (flags.operation && !flags["plugin-id"] && !flags["provider-id"]) throw new Error("--operation requires --plugin-id or --provider-id");
       if ("include-unavailable" in flags && flags["include-unavailable"] !== true) throw new Error("--include-unavailable takes no argument");
       if ((flags.guide || flags.capability) && Object.keys(flags).length !== 1) throw new Error("--guide and --capability must be used alone");
+      if (flags.library && (flags.operation || flags["include-unavailable"])) throw new Error("Use --library with one term and an optional plugin selector");
       const input = flags.guide ? { guide: flags.guide } : flags.capability ? { capability: flags.capability } : {
-        view: "summary", ...(flags["plugin-id"] ? { pluginId: flags["plugin-id"] } : {}),
+        ...(flags.library ? { view: "library", query: flags.library } : { view: "summary" }),
+        ...(flags["plugin-id"] ? { pluginId: flags["plugin-id"] } : {}),
         ...(flags["provider-id"] ? { providerId: flags["provider-id"] } : {}),
         ...(flags.operation ? { operation: flags.operation } : {}),
         ...(flags["include-unavailable"] ? { includeUnavailable: true } : {}),
