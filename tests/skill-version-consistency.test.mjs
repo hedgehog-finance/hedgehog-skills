@@ -20,7 +20,7 @@ const EXPECTED = {
   "hedgehog-company-index-data": "1.12.0",
   "hedgehog-macro-industry-data": "1.8.3",
   "hedgehog-news-reports": "1.9.3",
-  "hog-gateway-tools": "4.1.0",
+  "hog-gateway-tools": "4.1.1",
   math_calc: "1.1.2",
   "table-convert": "1.1.2",
   "tech-indicators": "1.1.2",
@@ -99,12 +99,17 @@ test("all changed same-name Skill copies share the selected patch version", () =
   for (const name of Object.keys(EXPECTED)) assert.ok(seen.has(name), `missing changed Skill: ${name}`);
 });
 
-test("platform manifests and embedded CLI versions match package versions", () => {
+test("platform manifests, README tables and embedded CLI versions agree", () => {
+  const overview = readFileSync(join(REPO_ROOT, "README.md"), "utf8");
   for (const platform of ["hogagent", "openclaw", "hermes", "optional"]) {
     const manifestPath = join(REPO_ROOT, platform, "version.json");
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    const readme = readFileSync(join(REPO_ROOT, platform, "README.md"), "utf8");
     for (const [name, version] of Object.entries(manifest)) {
       if (EXPECTED[name]) assert.equal(version, EXPECTED[name], `${manifestPath}: ${name}`);
+      const row = "| `" + name + "` | " + version + " |";
+      assert.ok(overview.includes(row), `README.md: missing ${name} ${version}`);
+      assert.ok(readme.includes(row), `${platform}/README.md: missing ${name} ${version}`);
     }
   }
 
@@ -179,8 +184,13 @@ test("Gateway tools runtimes, references and versions match all three Skills dis
     assert.deepEqual(sharedSkillFiles(copy), files, `${copy}: runtime/reference file list`);
     for (const file of files) assert.deepEqual(readFileSync(join(copy, file)), readFileSync(join(canonical, file)), `${copy}: ${file}`);
   }
-  for (const reference of ["session-canvas.md", "factor-material.md"]) assert.ok(files.includes(join("references", reference)));
   const expected = readFileSync(join(canonical, "SKILL.md"), "utf8");
+  for (const reference of ["session-canvas.md", "factor-material.md"]) {
+    assert.ok(files.includes(join("references", reference)));
+    assert.ok(expected.includes(`](references/${reference})`), `Missing Skill link to ${reference}`);
+  }
+  const canvas = readFileSync(join(canonical, "references", "session-canvas.md"), "utf8");
+  assert.ok(canvas.includes('<html data-canvas="custom">'), "Missing custom canvas root marker");
   assert.equal(readFileSync(join(copies[0], "SKILL.md"), "utf8"), expected);
   const hermes = readFileSync(join(copies[1], "SKILL.md"), "utf8");
   assert.match(hermes, /prerequisites:\n  commands: \[node\]/);

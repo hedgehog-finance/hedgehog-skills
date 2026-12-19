@@ -1,6 +1,6 @@
 ---
 name: hog-gateway-tools
-version: 4.1.0
+version: 4.1.1
 description: >
   Use authenticated Gateway General MCP for Work/Task coordination, workspace file
   delivery, knowledge-base and cross-session memory retrieval, authorized memory
@@ -9,6 +9,8 @@ description: >
   bound research wizards. Also supports requested local simulation,
   notifications, verified watchlist additions/transfers, resource recommendations,
   and allowlisted local Gateway HTTP API troubleshooting without extra confirmation.
+  On supported hosts, use session canvases to present results or create and
+  edit self-contained interactive pages.
 ---
 
 # Gateway General MCP Tools
@@ -17,7 +19,9 @@ Use Node.js >=18: `node <skill_path>/cli.mjs <command> [arguments]`. Run `--help
 
 ## Session canvas
 
-When the host supports session-canvas and a real result benefits from a visual presentation, read [references/session-canvas.md](references/session-canvas.md) before authoring it. Read it only on demand; this local reference needs no Gateway call. Quick disables canvas and does not read this reference.
+Quick disables canvas and skips this reference. On hosts that support `session-canvas`, read [references/session-canvas.md](references/session-canvas.md) on demand before creating or editing a canvas. This local reference needs no Gateway call.
+
+Prefer a preset that fully meets the request. Use a custom canvas when the user requests one or no preset fits the presentation, creative task or in-page interaction. The page itself can be the result, even without prior analysis, data or plugins. Keep custom interactions local. Only ordinary result previews use the manual opening and session submission rules.
 
 ## Connection
 

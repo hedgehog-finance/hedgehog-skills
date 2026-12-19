@@ -36,8 +36,8 @@ For CLIs that accept a business parameter object, all Agents use one parameter p
 |-------|---------|-------------|
 | `a-stock-data` | 3.10.8 | A-share public data from Python modules for quotes, research, capital flows, financials, macro, futures and convertibles |
 | `hedgehog-company-index-data` | 1.12.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
-| `hedgehog-financial-report-analysis` | 1.3.0 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
-| `hog-gateway-tools` | 4.1.0 | Authenticated Gateway MCP CLI: historical data preparation, quant discovery/research/backtests/simulation, Work/Task, Knowledge, Memory, file delivery, watchlists and allowlisted HTTP fallback |
+| `hedgehog-financial-report-analysis` | 1.3.1 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
+| `hog-gateway-tools` | 4.1.1 | Authenticated Gateway MCP CLI: historical data preparation, quant discovery/research/backtests/simulation, Work/Task, Knowledge, Memory, file delivery, watchlists and allowlisted HTTP fallback |
 | `hedgehog-macro-industry-data` | 1.8.3 | Query China-US macro data: Shibor, LPR, CPI, PPI, PMI, M0/M1/M2, social financing, US Treasury yields |
 | `hedgehog-news-reports` | 1.9.3 | Unified search and analysis across financial news, A-share research reports, and listed company announcements |
 | `hedgehog-stock-research` | 2.4.0 | Four workflows: fundamentals, sentiment, technicals, and CIO research (existing-report integration or full research); focused data sub-agents, main-agent analysis and batch calculation, sectional writing |
@@ -53,7 +53,7 @@ For CLIs that accept a business parameter object, all Agents use one parameter p
 | Skill | Version | Description |
 |-------|---------|-------------|
 | `company-valuation` | 3.0.5 | Valuation engine with Vega-Lite v6 sensitivity heatmap output |
-| `deliver_files` | 2.1.3 | Compatibility wrapper for file delivery; the same restricted Resource Link flow is available in `hog-gateway-tools` 4.1.0 |
+| `deliver_files` | 2.1.3 | Compatibility wrapper for file delivery; the same restricted Resource Link flow is available in `hog-gateway-tools` 4.1.1 |
 | `doc-convert` | 2.1.3 | Document format conversion: MD / HTML / PDF / DOCX |
 | `fin-calc` | 1.0.4 | Financial calculator: PV, FV, PMT, NPV, IRR, RATE |
 | `gen-chart` | 2.4.2 | Chart generation with Vega-Lite v6, Mermaid, and ECharts |
@@ -88,11 +88,20 @@ The [bundled HTTP API category index](hogagent/hog-gateway-tools/references/gate
 
 Run `node --test tests/gateway-watchlist-api.test.mjs` as well as the MCP and version suites. All three platform copies and every maintained Git branch containing the Skill must receive the runtime files and reference together.
 
-### Quant calling workflow (4.1.0)
+### Session canvases
+
+On supported hosts, `hog-gateway-tools` 4.1.1 can present existing results or create an interactive page from scratch. Prefer a preset when it fully meets the request. Use a custom canvas when the user asks for one or no preset fits. Quick mode disables canvases.
+
+- **Result preview** — The user opens the preview card manually. Only explicit session actions may send a message back to the conversation.
+- **Custom canvas** — After a short reply, return one complete `session-canvas` block rooted at `<html data-canvas="custom">`. New content opens automatically. Return the entire page on each edit. Keep interactions local, with no form submissions or session messages.
+
+Read the [session canvas guide](hogagent/hog-gateway-tools/references/session-canvas.md) before creating or editing a canvas. File delivery and business confirmations follow their usual workflows.
+
+### Quant calling workflow (4.1.1)
 
 Use `quant-discover --library <term>` to search factor and indicator definitions from ready plugins. Optionally select one provider or plugin with `--provider-id` or `--plugin-id`. Verify catalog matches in formal research. For each project Chat or Work `quant-call`, pass the current runtime handle via `--runtime-handle-stdin` only. In active factor mining, multi-factor selection and market timing wizards, Chat can explain saved progress and published results. Continue execution in the same wizard.
 
-Version 4.1.0 keeps mandatory calling rules in [the Skill](hogagent/hog-gateway-tools/SKILL.md) and obtains changing plugin knowledge from Gateway. Check `catalog[].defaultInstall` for defaults such as LEAN, SeriesLab and CZSC. Verify current readiness separately. For a user-selected plugin, first query `quant-discover --provider-id <providerId>` or its known `--plugin-id`, even if disconnected; resolve display names using `--include-unavailable`. Do not substitute a different provider. Otherwise discover current ready operations, then request the selected operation schema. Fetch scenario instructions with `quant-discover --guide <id>` from the returned guide index. Gateway supplies capability schemas and timeouts; the CLI calls the original named MCP capability after discovery, and execution rechecks authorization. Full data contracts and strategy-format preflight use `quant-call quant_discover --request-file <file>`. Engine installation and capability enablement remain user settings. Old Skill quant reference files are removed without redirects; this version requires a Gateway supporting `discoveryVersion: 1`, with no legacy fallback.
+Version 4.1.1 keeps mandatory calling rules in [the Skill](hogagent/hog-gateway-tools/SKILL.md) and obtains changing plugin knowledge from Gateway. Check `catalog[].defaultInstall` for defaults such as LEAN, SeriesLab and CZSC. Verify current readiness separately. For a user-selected plugin, first query `quant-discover --provider-id <providerId>` or its known `--plugin-id`, even if disconnected; resolve display names using `--include-unavailable`. Do not substitute a different provider. Otherwise discover current ready operations, then request the selected operation schema. Fetch scenario instructions with `quant-discover --guide <id>` from the returned guide index. Gateway supplies capability schemas and timeouts; the CLI calls the original named MCP capability after discovery, and execution rechecks authorization. Full data contracts and strategy-format preflight use `quant-call quant_discover --request-file <file>`. Engine installation and capability enablement remain user settings. Old Skill quant reference files are removed without redirects; this version requires a Gateway supporting `discoveryVersion: 1`, with no legacy fallback.
 
 Version 3.9.20 adds project historical data preparation. Use the [quant calling entry](hogagent/hog-gateway-tools/SKILL.md) to discover connected operations, check their inputs and track results.
 
