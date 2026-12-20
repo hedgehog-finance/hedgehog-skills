@@ -9,7 +9,7 @@ hedgehog-skills/
 ├── hogagent/     # Skills adapted for the HogAgent platform
 ├── openclaw/     # Skills adapted for the OpenClaw platform (includes extra utility tools)
 ├── hermes/       # Skills adapted for Hermes Agent (Python host + declared Node.js runtime)
-├── optional/     # Optional extensions (forecasting, video, rich PPT, Tushare and global market data)
+├── optional/     # Optional extensions (forecasting, video, rich PPT, ThsFinancial, Tushare and global market data)
 ├── tests/        # Cross-platform contracts and synchronization checks
 ├── LICENSE       # GPL-3.0
 └── README.md
@@ -22,7 +22,7 @@ hedgehog-skills/
 | **HogAgent** | `hogagent/` | 7 | Core A-share investment research skills |
 | **OpenClaw** | `openclaw/` | 17 | All HogAgent skills + 10 additional utility skills |
 | **Hermes** | `hermes/` | 17 | OpenClaw-equivalent skill set with Hermes-native secrets and Node.js prerequisites |
-| **Optional** | `optional/` | 7 | Historical forecasting, short-video production, rich PPT generation, Tushare and global market data extensions |
+| **Optional** | `optional/` | 8 | Historical forecasting, short-video production, rich PPT generation, ThsFinancial, Tushare and global market data extensions |
 
 ## Windows command compatibility
 
@@ -121,6 +121,7 @@ Run `node --test tests/gateway-*.test.mjs tests/skill-version-consistency.test.m
 | `global-stock-data` | 2.3.1 | Complete US, Hong Kong and global public-data recipes with official-source routing |
 | `hog-finnhub` | 1.1.2 | Global stock data via Finnhub API: quotes, fundamentals, analyst ratings, news, forex, crypto (excludes China A-shares) |
 | `hog-openbb` | 1.1.3 | Global financial data via OpenBB Platform: macro economics, options chains, global indices, forex, commodities (excludes China A-shares) |
+| `ThsFinancial` | 1.0.1 | [同花顺金融数据](optional/ThsFinancial/SKILL.md) for A-shares, indices, funds, futures, options, HK IPOs, news and Parquet exports. Includes API Key setup. |
 | `tushare-data` | 1.1.17 | Tushare data retrieval, cleaning, comparison and export with token-based access |
 
 Tushare and global-stock retain their complete upstream snapshots. See [optional setup and source selection](optional/README.md) for credentials, provenance and licensing.

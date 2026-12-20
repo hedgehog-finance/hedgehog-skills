@@ -28,6 +28,7 @@ const EXPECTED = {
   "gen-rich-ppt": "1.1.3",
   "hog-finnhub": "1.1.2",
   "hog-openbb": "1.1.3",
+  "ThsFinancial": "1.0.1",
 };
 
 test("imported optional data skills retain their complete pinned upstream files", () => {

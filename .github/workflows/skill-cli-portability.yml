@@ -43,3 +43,4 @@ jobs:
           tests/skill-script-audit.test.mjs
           tests/skill-version-consistency.test.mjs
           tests/openbb-runtime.test.mjs
+          tests/ths-financial.test.mjs
