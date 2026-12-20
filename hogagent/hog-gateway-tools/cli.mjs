@@ -16,7 +16,7 @@ import {
   waitForTask,
 } from "./mcp-client.mjs";
 
-const VERSION = "4.1.1";
+const VERSION = "4.1.2";
 const INPUT_REQUIRED_EXIT_CODE = 42;
 
 function parseFlags(argv) {
