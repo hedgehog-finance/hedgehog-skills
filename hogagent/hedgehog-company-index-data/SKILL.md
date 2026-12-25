@@ -6,7 +6,7 @@ description: >
   profiles/daily metrics/constituent weights, global index daily quotes; trade-date rankings for stocks, daily metrics,
   capital flow and Shenwan level-1 industries; Shenwan industry data and trading calendar utilities.
   NOT for: macro data (→ hedgehog-macro-industry-data); news/announcements.
-version: 1.12.0
+version: 2.0.0
 ---
 
 # 上市公司与指数数据查询
@@ -77,6 +77,7 @@ node scripts/call_api.js --api <接口名> --params-file '<sessionTaskDir>/tmp-h
 业务参数全部为安全顶层标量时，Agent 直接使用命名参数；出现对象、数组、`null`、多行文本或复杂引号时，才写入唯一的 `tmp-*.json` 并使用 `--params-file`。不得内联嵌套 JSON 或混用载荷入口；`--params` 仅为兼容入口。
 
 - `--dir <sessionTaskDir>` 始终必传；Gateway 缺少 SessionTaskDir 时报告上下文缺口；独立 CLI 使用明确指定的输出目录。
+- `queryStockMinute` 保留 JSON 数组或 `null`，另存 `<文件名>.units`。引用数据时保留该文件，核对 SHA-256 和量额单位，详见[分钟行情](references/stock-company-api.md)。
 - `--out <文件名>` 可选，指定相对 `--dir` 或绝对输出路径；省略时使用 `data-<datetime>-<N>.json`。
 - 行情、财务、公司详情和指数等 `saveOutput: true` 接口自动落盘，stdout 仅输出 `[DataSaved]` 文件指针、行数和字节数。
 - `getStockBasic`、`querySwIndustryMember`、`isTradeDay`、`tradeDayOffset` 直接输出到 stdout。
@@ -99,7 +100,7 @@ HogAgent 用户优先使用原有 `skills_config.json` 配置；其他 Agent 可
 |---|---|---|---|
 | Tool-1 | `getStockBasic` | 股票基础信息、名称转代码 | `stock_code` 或 `stock_name` |
 | Tool-2 | `queryStockDaily` | 个股日线行情、成交量和涨跌幅；不含市值/PE | `stock_code` |
-| Tool-2b | `queryStockMinute` | 个股 1/5/30 分钟及 1 小时行情 | `stock_code` + `trade_date` 或时间区间 |
+| Tool-2b | `queryStockMinute` | 个股 1/5/30 分钟及 1 小时行情（成交量为手，成交额为千元） | `stock_code` + `trade_date` 或时间区间 |
 | Tool-2c | `queryStockDailyByTradeDate` | 按交易日排序查询股票日线，最多 50 条 | `trade_date` |
 | Tool-3 | `queryDailyBasic` | 个股每日指标：市值、PE/PB、换手率、量比等 | `stock_code` |
 | Tool-3b | `queryDailyBasicByTradeDate` | 按交易日排序查询每日指标，最多 50 条 | `trade_date` |

@@ -34,8 +34,8 @@ For CLIs that accept a business parameter object, all Agents use one parameter p
 
 | Skill | Version | Description |
 |-------|---------|-------------|
-| `a-stock-data` | 3.10.8 | A-share public data from Python modules for quotes, research, capital flows, financials, macro, futures and convertibles |
-| `hedgehog-company-index-data` | 1.12.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
+| `a-stock-data` | 3.10.9 | A-share public data from Python modules for quotes, research, capital flows, financials, macro, futures and convertibles |
+| `hedgehog-company-index-data` | 2.0.0 | Query A-share company profiles, daily/minute quotes and financials, domestic/global index quotes and weights, Shenwan industry data, and trading calendars |
 | `hedgehog-financial-report-analysis` | 1.3.1 | Financial report interpretation with context-aware anomaly analysis, audit-note checks, cash flow and risk |
 | `hog-gateway-tools` | 4.1.2 | Authenticated Gateway MCP CLI: historical data preparation, quant discovery/research/backtests/simulation, Work/Task, Knowledge, Memory, file delivery, watchlists and allowlisted HTTP fallback |
 | `hedgehog-macro-industry-data` | 1.8.3 | Query China-US macro data: Shibor, LPR, CPI, PPI, PMI, M0/M1/M2, social financing, US Treasury yields |
@@ -45,6 +45,8 @@ For CLIs that accept a business parameter object, all Agents use one parameter p
 [A-share public-data setup and source routing](openclaw/a-stock-data/SKILL.md) lists the Python dependencies and links to the modules by topic. Install the complete skill directory for your platform. For upstream releases, follow the [A-stock upgrade guide](docs/a-stock-data-upgrade.md).
 
 ### Cross-Agent Authentication
+
+Version 2.0.0 of `hedgehog-company-index-data` returns A-share minute volume in lots of 100 shares and turnover in thousands of yuan, including 30MIN and 1H aggregates. The client validates each page before reading it. Earlier saved minute files use shares and yuan. Keep cached files separate by Skill version. Run `node --test tests/company-index-minute.test.mjs` with the offline fixtures.
 
 `hedgehog-company-index-data`, `hedgehog-macro-industry-data`, and `hedgehog-news-reports` support platform-native authentication. HogAgent prefers `~/.hogagent/skills_config.json`; OpenClaw uses `skills.entries.<skill>.apiKey`; Hermes declares `CIWEIAI_API_KEY` through `required_environment_variables` and stores it in `~/.hermes/.env`. Other Agent runtimes can set `CIWEIAI_API_KEY`; `API_KEY` remains a generic fallback.
 

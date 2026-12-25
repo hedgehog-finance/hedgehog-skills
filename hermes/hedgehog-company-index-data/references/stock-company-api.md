@@ -71,7 +71,13 @@
 
 `stock_code, freq, trade_time, open, close, high, low, vol, amount`
 
-`freq` 返回用户请求的频率；`vol` 单位为股，`amount` 单位为元。不要沿用日线接口的手、千元单位。
+`freq` 返回用户请求的频率。自 Skill 2.0 起，四种频率与日线相同，`vol` 为手、`amount` 为千元，价格仍为元/股。脚本先显式请求 `unit_version=v2`，仅遇到 HTTP 409 时改用 `v1` 重试一次。校验来源与单位后将旧版股、元换算为手、千元，再聚合并按 `fields` 裁剪。空页同样校验单位，调用方不传版本参数。
+
+例如 `queryStockMinute` 使用 `stock_code=000001.SZ`、`trade_date=2024-04-01`、`freq=1MIN`。一根 `vol=854.98`、`amount=907.60475` 的记录对应 85,498 股、907,604.75 元。累计均价为 `10 × sum(amount) / sum(vol)`，零成交时无均价。插件要求股和元时在构造输入时按十进制分别移位两位和三位。
+
+`queryStockMinute` 导出的主文件仍为 JSON 数组或 `null`。同目录 `<文件名>.units` 是 JSON，记录 `skill`、`skill_version`、`unit_version=v2`、`vol_unit=手`、`amount_unit=千元` 和主文件字节的 `sha256`。这表示导出单位，即使源 API 协商为 v1 也已换算。复制时保留两份文件，复用前验证摘要。缺少标记或摘要不符时须核对原始来源与版本，不得猜测或与新版合并。
+
+交给通用指标 Skill 时，OBV 和成交量均线沿用输入单位。以手输入时，报告和绝对阈值也要按手标明。复现按股计算的旧结果时，先在组装指标输入处转股。第三方数据源按自身定义处理。
 
 ### Tool-3 每日指标 `queryDailyBasic`（重点）
 

@@ -1,7 +1,7 @@
 ---
 name: a-stock-data
 description: 从公共数据源查询 A 股及相关市场的行情、研报、资金、财务公告、宏观、期货和可转债。适用于指定来源、补充覆盖或跨源核对。
-version: 3.10.8
+version: 3.10.9
 license: Apache-2.0
 metadata: {"openclaw":{"primaryEnv":"IWENCAI_API_KEY","envVars":[{"name":"IWENCAI_API_KEY","required":false,"description":"问财语义搜索及选股密钥"},{"name":"IWENCAI_BASE_URL","required":false,"description":"问财服务地址"}]}}
 ---
@@ -80,10 +80,10 @@ Docker 沙箱内运行时，需将所用变量单独传入沙箱。[OpenClaw 技
 |---|---|---|
 | 日线日期 | 腾讯 K 线 `date` | `trade_date`（`YYYY-MM-DD`） |
 | 分钟时间与周期 | 腾讯 K 线 `datetime`，例如 `m5` 周期 | `trade_time`（北京时间），对应 `freq=5MIN` |
-| 成交量 | 腾讯 K 线 `volume`，科创板股票为股，其余股票为手 | `vol`，日线为手，分钟线为股 |
-| 成交额 | 腾讯 K 线缺此字段，留空。通达信个股日线 `amount` 为元 | `amount`，日线为千元，分钟线为元 |
+| 成交量 | 腾讯 K 线 `volume`，科创板股票为股，其余股票为手 | `vol`，日线和分钟线均为手（刺猬行情 Skill 2.x） |
+| 成交额 | 腾讯 K 线缺此字段，留空。通达信个股日线 `amount` 为元 | `amount`，日线和分钟线均为千元（刺猬行情 Skill 2.x） |
 
-先匹配完整代码、交易时间和周期，再换算单位。例如通达信日线成交额 250,000 元，对应刺猬日线的 250 千元。腾讯日线默认前复权，比较收盘价前先核实刺猬价格的复权方式。[行情与成交](references/quotes.md)
+先匹配完整代码、交易时间和周期，再按来源用十进制换算单位。刺猬旧版分钟文件可能为股、元，需核实版本与单位，不能按数值大小猜测。例如通达信日线成交额 250,000 元，对应刺猬日线的 250 千元。腾讯日线默认前复权，比较收盘价前先核实刺猬价格的复权方式。[行情与成交](references/quotes.md)
 
 ## 使用与报告
 

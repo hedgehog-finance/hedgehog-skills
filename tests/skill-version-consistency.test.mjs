@@ -7,7 +7,7 @@ import test from "node:test";
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const EXPECTED = {
-  "a-stock-data": "3.10.8",
+  "a-stock-data": "3.10.9",
   "global-stock-data": "2.3.1",
   "tushare-data": "1.1.17",
   "ffmpeg-video": "1.0.2",
@@ -17,7 +17,7 @@ const EXPECTED = {
   "fin-calc": "1.0.4",
   "gen-chart": "2.4.2",
   "gen-ppt": "2.4.4",
-  "hedgehog-company-index-data": "1.12.0",
+  "hedgehog-company-index-data": "2.0.0",
   "hedgehog-macro-industry-data": "1.8.3",
   "hedgehog-news-reports": "1.9.3",
   "hog-gateway-tools": "4.1.2",

@@ -976,6 +976,7 @@ function prepareMinuteQuery(route, apiName, params) {
   }
 
   const source = route.minuteQuery.source[requestedFreq] || { freq: requestedFreq, limitMultiplier: 1 };
+  params.unit_version = 'v2';
   params.freq = source.freq;
   params.limit = requestedLimit * source.limitMultiplier;
   return {
@@ -1223,6 +1224,45 @@ function minuteSortKey(tradeTime) {
   return match ? `${match[1]}T${match[2]}` : '';
 }
 
+// Aggregate decimal input digits before returning a JSON number. No fixed display precision.
+function sumMinuteField(rows, key) {
+  const terms = rows.map(row => {
+    const [mantissa, exponent = '0'] = String(row[key]).split('e');
+    const [whole, fraction = ''] = mantissa.split('.');
+    return { digits: BigInt(whole + fraction), scale: fraction.length - Number(exponent) };
+  });
+  const scale = Math.max(0, ...terms.map(term => term.scale));
+  const sum = terms.reduce((total, term) => total + term.digits * 10n ** BigInt(scale - term.scale), 0n);
+  const value = Number(String(sum) + 'e-' + scale);
+  if (!Number.isFinite(value)) throw new Error('分钟量额合计超出数值范围');
+  return value;
+}
+
+// Move the source decimal before summing, including inputs in scientific notation.
+function shiftMinuteDecimal(value, places) {
+  const [digits, exponent = '0'] = String(value).split('e');
+  return Number(digits + 'e' + (Number(exponent) + places));
+}
+
+const MINUTE_OUTPUT_UNITS = Object.freeze({ unit_version: 'v2', vol_unit: '手', amount_unit: '千元' });
+
+function normalizeMinutePage(page, context, version) {
+  const source = context.sourceFreq === '5MIN' ? 'stock_minute_5min_latest' : 'stock_minute_latest';
+  const legacy = version === 'v1';
+  if (page?.unit_version !== version || page.db_source !== source || !Array.isArray(page.items)
+      || page.vol_unit !== (legacy ? '股' : '手') || page.amount_unit !== (legacy ? '元' : '千元')) {
+    throw new Error('分钟行情来源或量额单位不匹配');
+  }
+  const items = page.items.map(row => {
+    if (row?.freq !== context.sourceFreq || !Number.isFinite(row.vol) || row.vol < 0
+        || !Number.isFinite(row.amount) || row.amount < 0) {
+      throw new Error('分钟行情频率或量额无效');
+    }
+    return legacy ? { ...row, vol: shiftMinuteDecimal(row.vol, -2), amount: shiftMinuteDecimal(row.amount, -3) } : row;
+  });
+  return { ...page, ...MINUTE_OUTPUT_UNITS, items };
+}
+
 function aggregateMinuteItems(items, context) {
   if (!context || !context.aggregate || !Array.isArray(items)) return items;
   const groups = new Map();
@@ -1251,8 +1291,8 @@ function aggregateMinuteItems(items, context) {
       close: last.close,
       high: rows.reduce((maximum, row) => Math.max(maximum, Number(row.high)), -Infinity),
       low: rows.reduce((minimum, row) => Math.min(minimum, Number(row.low)), Infinity),
-      vol: round4(rows.reduce((sum, row) => sum + Number(row.vol), 0)),
-      amount: round4(rows.reduce((sum, row) => sum + Number(row.amount), 0)),
+      vol: sumMinuteField(rows, 'vol'),
+      amount: sumMinuteField(rows, 'amount'),
     });
   }
   bars.sort((a, b) => minuteSortKey(b.trade_time).localeCompare(minuteSortKey(a.trade_time)));
@@ -1452,7 +1492,7 @@ async function callApi(apiName, params = {}) {
     headers,
   };
 
-  const result = await new Promise((resolve, reject) => {
+  const send = () => new Promise((resolve, reject) => {
     const req = transport.request(url, options, (res) => {
       const chunks = [];
 
@@ -1484,7 +1524,7 @@ async function callApi(apiName, params = {}) {
 
         if (res.statusCode < 200 || res.statusCode >= 300) {
           const bodyText = (typeof parsed === 'string' ? parsed : JSON.stringify(parsed)).slice(0, 500);
-          reject(new Error(`HTTP ${res.statusCode}: ${bodyText}`));
+          reject(Object.assign(new Error(`HTTP ${res.statusCode}: ${bodyText}`), { statusCode: res.statusCode }));
           return;
         }
 
@@ -1499,7 +1539,18 @@ async function callApi(apiName, params = {}) {
     req.end();
   });
 
+  let version = 'v2';
+  let result;
+  try {
+    result = await send();
+  } catch (error) {
+    if (!minuteQueryContext || error.statusCode !== 409) throw error;
+    version = 'v1';
+    url.searchParams.set('unit_version', version);
+    result = await send();
+  }
   assertBusinessSuccess(result);
+  if (minuteQueryContext) result.data = normalizeMinutePage(result?.data, minuteQueryContext, version);
   normalizeEmptyData(result);
 
   // 字段重命名 → 变换计算 → 分钟聚合 → 公开范围过滤 → 剔除黑名单 → fields 白名单裁剪 → 穿透
@@ -1511,6 +1562,33 @@ async function callApi(apiName, params = {}) {
   const stripped = stripFieldsInResponse(scopeFiltered, route.stripFields);
   const filtered = filterFieldsInResponse(stripped, effectiveFields);
   return applyLocalResponseLimit(unwrapResponse(filtered), localResponseLimit);
+}
+
+// Keep the array/null payload readable by existing consumers. Bind its
+// normalized units to the actual bytes, even when no artifact root is used.
+function minuteFileUnits(json) {
+  const pkg = require('../package.json');
+  return {
+    skill: pkg.name, skill_version: pkg.version,
+    ...MINUTE_OUTPUT_UNITS,
+    sha256: require('node:crypto').createHash('sha256').update(json).digest('hex'),
+  };
+}
+
+function saveRawFile(filepath, json, units, root) {
+  const flags = { encoding: 'utf-8', flag: 'wx' };
+  if (!units) return fs.writeFileSync(filepath, json, flags);
+  const metadata = filepath + '.units';
+  if (root) assertArtifactOutput(root, metadata);
+  if (fs.existsSync(filepath)) throw Object.assign(new Error('Raw output already exists'), { code: 'EEXIST' });
+  // Reserve the companion first. A collision must never overwrite either file.
+  fs.writeFileSync(metadata, JSON.stringify(units) + '\n', flags);
+  try {
+    fs.writeFileSync(filepath, json, flags);
+  } catch (error) {
+    fs.unlinkSync(metadata);
+    throw error;
+  }
 }
 
 async function main() {
@@ -1546,7 +1624,12 @@ async function main() {
     const relativeOutput = path.relative(path.resolve(args['artifact-root']), path.resolve(output));
     if (path.isAbsolute(relativeOutput) || relativeOutput === '..' || relativeOutput.startsWith('..' + path.sep)) throw new Error('Output must be inside --artifact-root');
   }
-  if (shouldSave && args.out && fs.existsSync(path.isAbsolute(args.out) ? args.out : path.join(args.dir, args.out))) throw new Error('Raw output already exists; choose a new --out file.');
+  if (shouldSave && args.out) {
+    const output = path.isAbsolute(args.out) ? args.out : path.join(args.dir, args.out);
+    if (fs.existsSync(output) || (args.api === 'queryStockMinute' && fs.existsSync(output + '.units'))) {
+      throw new Error('Raw output already exists or has unit metadata; choose a new --out file.');
+    }
+  }
   const result = await callApi(args.api, params);
 
   if (shouldSave) {
@@ -1557,15 +1640,16 @@ async function main() {
     // Exclusive creation keeps concurrent source producers from overwriting raw data.
     let filepath;
     const jsonStr = JSON.stringify(result, null, 2);
+    const units = args.api === 'queryStockMinute' ? minuteFileUnits(jsonStr) : null;
     if (typeof args.out === 'string' && args.out) {
       filepath = path.isAbsolute(args.out) ? args.out : path.join(outDir, args.out);
       fs.mkdirSync(path.dirname(filepath), { recursive: true });
-      fs.writeFileSync(filepath, jsonStr, { encoding: 'utf-8', flag: 'wx' });
+      saveRawFile(filepath, jsonStr, units, args['artifact-root']);
     } else {
       const ts = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
       for (let n = 1; ; n++) {
         filepath = path.join(outDir, `data-${ts}-${n}.json`);
-        try { fs.writeFileSync(filepath, jsonStr, { encoding: 'utf-8', flag: 'wx' }); break; }
+        try { saveRawFile(filepath, jsonStr, units, args['artifact-root']); break; }
         catch (error) { if (error.code !== 'EEXIST') throw error; }
       }
     }
@@ -1574,6 +1658,7 @@ async function main() {
       if (args['artifact-root']) writeFileOrigin(args['artifact-root'], filepath, {
         type: 'api', tool: args.api, fetched_at: new Date().toISOString(), locator: BASE_URL,
         content_type: 'application/json',
+        ...(units && { title: `${units.skill} ${units.skill_version} unit_version=${units.unit_version} vol=${units.vol_unit} amount=${units.amount_unit}` }),
       });
       else console.error('File saved without origin registration: pass --artifact-root with the business root.');
     } catch (error) { console.error(`File saved, but origin registration failed: ${error.message}. Do not re-fetch.`); }
@@ -1588,6 +1673,7 @@ async function main() {
     const sample = JSON.stringify(records.slice(0, 2));
 
     console.log(`[DataSaved] ${filepath} | Lines: ${jsonStr.split('\n').length} | Bytes: ${Buffer.byteLength(jsonStr, 'utf-8')}`);
+    if (units) console.log(`Units: ${filepath}.units | ${units.unit_version} | vol=${units.vol_unit} amount=${units.amount_unit}`);
     console.log(`Records: ${count} | Fields: ${fields}`);
     if (count === 0) console.log('Note: query succeeded but returned NO data for the given filters. Do not retry the same query.');
     if (count > 0) console.log(`Sample(2): ${sample.slice(0, 500)}`);
